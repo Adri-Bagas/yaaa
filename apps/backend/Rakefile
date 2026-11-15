@@ -1,0 +1,75 @@
+require 'dotenv'
+Dotenv.load('.env') if ENV['RACK_ENV'] != 'production'
+
+require_relative 'config/database'
+
+MIGRATIONS_DIR = 'db/migrations'.freeze
+
+namespace :db do
+  desc 'Run database migrations'
+  task :migrate do
+    Sequel.extension :migration
+    Sequel::Migrator.run(DB, MIGRATIONS_DIR)
+    puts 'Database migrated successfully.'
+  end
+
+  desc 'Rollback last migration'
+  task :rollback do
+    Sequel.extension :migration
+    applied = DB.table_exists?(:schema_migrations) ? DB[:schema_migrations].order(:filename).select_map(:filename) : []
+    if applied.any?
+      target = applied.length > 1 ? applied[-2].to_i : 0
+      Sequel::Migrator.run(DB, MIGRATIONS_DIR, target: target)
+      puts "Rolled back #{applied.last}."
+    else
+      puts "Nothing to rollback."
+    end
+  end
+
+  desc 'Make a fresh migration by rollback all and then migrate from scratch'
+  task :fresh do
+    Sequel.extension :migration
+    Sequel::Migrator.run(DB, MIGRATIONS_DIR, target: 0)
+    Sequel::Migrator.run(DB, MIGRATIONS_DIR)
+    puts 'Database migrated from scratch.'
+  end
+
+  desc 'generates a migration file with a timestamp and name'
+  task :make_migration, :name do |_, args|
+    args.with_defaults(name: 'migration')
+
+    splited = args.name.split('_')
+
+    migration_template = <<~MIGRATION
+      Sequel.migration do
+        up do
+        end
+
+        down do
+        end
+      end
+    MIGRATION
+
+    file_name = "#{Time.now.strftime('%Y%m%d%H%M%S')}_#{args.name}.rb"
+    FileUtils.mkdir_p(MIGRATIONS_DIR)
+
+    File.open(File.join(MIGRATIONS_DIR, file_name), 'w') do |file|
+      if splited[0] == 'create' && splited[splited.size - 1] == 'table'
+
+        Sequel.extension :inflector
+        table = splited[1...-1].join('_').pluralize   # "user" => "users", "status" => "statuses"
+        create_migration_template = <<~MIGRATION
+          Sequel.migration do
+            change do
+              create_table(:#{table}) do
+              end
+            end
+          end
+        MIGRATION
+        file.write(create_migration_template)
+      else
+        file.write(migration_template)
+      end
+    end
+  end
+end

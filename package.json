@@ -1,0 +1,22 @@
+{
+  "name": "yaaa",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "db:up": "podman-compose up -d",
+    "db:down": "podman-compose down",
+    "db:logs": "podman-compose logs -f postgres",
+    "dev:web": "concurrently -k -n \"api,web\" -c \"magenta,cyan\" \"cd apps/backend && bundle exec puma -C config/puma.rb\" \"bun --cwd apps/frontend dev\"",
+    "dev:desktop": "concurrently -k -n \"api,desktop\" -c \"magenta,blue\" \"cd apps/backend && bundle exec puma -C config/puma.rb\" \"bun --cwd apps/frontend tauri dev\"",
+    "dev:android": "concurrently -k -n \"api,android\" -c \"magenta,green\" \"cd apps/backend && bundle exec puma -C config/puma.rb\" \"bun --cwd apps/frontend tauri android dev\"",
+    "dev:ios": "concurrently -k -n \"api,ios\" -c \"magenta,yellow\" \"cd apps/backend && bundle exec puma -C config/puma.rb\" \"bun --cwd apps/frontend tauri ios dev\"",
+    "dev": "bun run db:up && bun run dev:web"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "concurrently": "^10.0.6"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
