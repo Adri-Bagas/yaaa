@@ -3,6 +3,11 @@ class UserRoutes < Roda
   plugin :json
 
   route do |r|
+    # GET /api/users/me
+    r.get 'me' do
+      UserController.new(r, response, id: env['yaaa.user_id']).me
+    end
+
     # GET /api/users
     r.get do
       UserController.new(r, response).index
@@ -14,7 +19,7 @@ class UserRoutes < Roda
     end
 
     # GET /api/users/:id
-    r.get Number do |id|
+    r.get Integer do |id|
       UserController.new(r, response, id: id).show
     end
   end

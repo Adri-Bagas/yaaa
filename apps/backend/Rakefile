@@ -5,6 +5,16 @@ require_relative 'config/database'
 
 MIGRATIONS_DIR = 'db/migrations'.freeze
 
+namespace :attendance do
+  desc 'Mark students absent for schedules whose check-in window is over (run every few minutes via cron)'
+  task :mark_absent do
+    require 'bundler/setup'
+    Bundler.require
+    require_relative 'config/loader'
+    puts "Marked #{MarkAbsentService.call} students absent."
+  end
+end
+
 namespace :db do
   desc 'Run database migrations'
   task :migrate do

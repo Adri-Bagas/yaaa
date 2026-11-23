@@ -9,7 +9,7 @@ gem 'rack-cors', '~> 2.0'
 
 # 3. Database ORM & PostgreSQL Driver
 gem 'sequel', '~> 5.0'
-gem 'sequel_pg', require: 'sequel'
+gem 'sequel_pg', require: 'sequel', platforms: :ruby # optional speedup; needs libpq headers, skipped on Windows
 gem 'pg', '~> 1.5'
 
 # 4. Environment Variables & Task Runner

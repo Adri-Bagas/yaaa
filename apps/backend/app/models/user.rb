@@ -2,6 +2,8 @@ require 'bcrypt'
 
 # User model
 class User < Sequel::Model
+  one_to_one :student
+
   def password
     @password ||= BCrypt::Password.new(password_hash)
   end

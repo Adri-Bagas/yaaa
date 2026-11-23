@@ -19,7 +19,8 @@ class CreateUserService
     user = DB.transaction do
       created_user = User.create(
         name: @params['name'],
-        email: @params['email']
+        email: @params['email'],
+        password: @params['password']
       )
       # Trigger welcome email, analytics, etc.
       created_user

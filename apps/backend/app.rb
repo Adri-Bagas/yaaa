@@ -24,6 +24,27 @@ class App < Roda
           run UserRoutes.freeze.app
         }
       end
+
+      r.on 'attendances' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run AttendanceRoutes.freeze.app
+        }
+      end
+
+      r.on 'attendance-requests' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run AttendanceRequestRoutes.freeze.app
+        }
+      end
+
+      r.on 'schedules' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run ScheduleRoutes.freeze.app
+        }
+      end
     end
   end
 end
