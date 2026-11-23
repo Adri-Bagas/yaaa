@@ -1,1 +1,54 @@
 @import "tailwindcss";
+
+/* HadirKu design tokens (Figma variables) */
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-background: #ffffff;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-primary: #4f46e5;
+  --color-primary-light: #eef2ff;
+  --color-primary-soft: #c7d2fe;
+  --color-surface: #f8fafc;
+  --color-border: #e5e7eb;
+  --color-nav-inactive: #9ca3af;
+  --color-success: #22c55e;
+  --color-success-soft: #dcfce7;
+  --color-success-text: #15803d;
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fef3c7;
+  --color-warning-text: #b45309;
+  --color-danger: #ef4444;
+  --color-danger-soft: #fee2e2;
+  --color-danger-text: #b91c1c;
+}
+
+@utility bg-brand {
+  background-image: linear-gradient(120deg, #6366f1 13%, #4338ca 86%);
+}
+
+@utility bg-hero {
+  background-image: linear-gradient(140deg, #6366f1 13%, #3730a3 86%);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Dark theme from the Figma "Pengaturan · mode gelap" frame */
+.dark {
+  --color-background: #1e293b;
+  --color-surface: #0f172a;
+  --color-border: #334155;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-primary-light: #1e1b4b;
+  color-scheme: dark;
+}
+
+/* Icons drawn in the dark ink color need flipping on the dark theme */
+.dark .icon-ink {
+  filter: invert(1);
+}
+
+body {
+  @apply bg-background font-sans text-text-primary;
+}

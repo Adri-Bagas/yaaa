@@ -1,0 +1,80 @@
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+
+export type User = { id: number; name: string; email: string };
+export type Me = User & {
+  student: { local_student_id: string; national_student_id: string; study_group: string | null } | null;
+};
+export type Attendance = {
+  id: number;
+  schedule_id: number;
+  subject?: string | null;
+  status: "present" | "late" | "excused" | "sick" | "absent";
+  attendance_date: string;
+  check_in_time: string | null;
+};
+export type TodayClass = {
+  id: number;
+  subject: string;
+  room: string;
+  start_time: string;
+  end_time: string;
+  window: "upcoming" | "open" | "closed" | "over";
+  attendance: Attendance | null;
+};
+
+export type ClassSummary = {
+  id: number;
+  subject: string;
+  room: string;
+  teacher: string | null;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  meetings: number;
+  attended: number;
+  percent: number | null;
+  last_attended_at: string | null;
+};
+export type ClassDetail = ClassSummary & { recent: Attendance[] };
+
+export const session = {
+  get token() {
+    return localStorage.getItem("token");
+  },
+  get user(): User | null {
+    return JSON.parse(localStorage.getItem("user") ?? "null");
+  },
+  save(token: string, user: User) {
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
+  },
+  clear() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+  },
+};
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(BASE + path, {
+    ...init,
+    headers: {
+      // FormData sets its own multipart content-type
+      ...(init.body instanceof FormData ? {} : { "content-type": "application/json" }),
+      ...(session.token ? { authorization: `Bearer ${session.token}` } : {}),
+      ...init.headers,
+    },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) session.clear();
+    const error = Array.isArray(body.error) ? body.error.join(", ") : body.error;
+    throw new ApiError(res.status, error ?? "Terjadi kesalahan");
+  }
+  return body as T;
+}

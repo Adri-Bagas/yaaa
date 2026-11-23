@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="375" height="400" viewBox="0 0 375 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="launch-hero">
+<g clip-path="url(#clip0_0_13)">
+<path d="M0 0H375V360C375 382.091 357.091 400 335 400H40C17.9086 400 0 382.091 0 360V0Z" fill="url(#paint0_linear_0_13)"/>
+<circle id="decor-1" cx="330" cy="60" r="130" fill="white" fill-opacity="0.08"/>
+<circle id="decor-2" cx="30" cy="340" r="90" fill="white" fill-opacity="0.06"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_13" x1="22.9417" y1="101.42" x2="357" y2="281.408" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6366F1"/>
+<stop offset="1" stop-color="#3730A3"/>
+</linearGradient>
+<clipPath id="clip0_0_13">
+<path d="M0 0H375V360C375 382.091 357.091 400 335 400H40C17.9086 400 0 382.091 0 360V0Z" fill="white"/>
+</clipPath>
+</defs>
+</svg>
