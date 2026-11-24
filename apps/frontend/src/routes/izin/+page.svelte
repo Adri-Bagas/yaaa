@@ -63,7 +63,8 @@
         <span class="flex size-7 items-center justify-center rounded-full bg-present text-white"><Icon name="check" size={18} /></span>
         Pengajuan terkirim
       </p>
-      <p class="text-sm text-ink-2">Statusnya masih menunggu persetujuan guru. Kamu akan melihat hasilnya di Riwayat</p>
+      <p class="text-sm text-ink-2">Statusnya masih menunggu persetujuan guru. Hasilnya muncul di Pengajuanmu dan di Riwayat</p>
+      <a href="/pengajuan" class="mt-2 flex h-12 items-center justify-center rounded-[var(--radius-control)] border border-rule bg-raised font-semibold transition-colors hover:bg-sunken">Lihat pengajuanmu</a>
       <a href="/beranda" class="mt-2 flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Kembali ke Hari ini</a>
     </section>
   {:else}

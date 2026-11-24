@@ -17,6 +17,7 @@
   const links = [
     { href: "/riwayat", label: "Riwayat presensi" },
     { href: "/izin", label: "Ajukan izin atau sakit" },
+    { href: "/pengajuan", label: "Pengajuanmu" },
     { href: "/profil/pengaturan", label: "Pengaturan" },
   ];
 
