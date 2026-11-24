@@ -10,7 +10,7 @@ class Student < Sequel::Model
 
   # Weekly schedules of the study groups this student is actively enrolled in
   def schedules_dataset
-    group_ids = StudentEnrollment.where(student_id: id, status: 'active', deleted_at: nil).select(:study_group_id)
-    Schedule.where(study_group_id: group_ids, deleted_at: nil)
+    group_ids = StudentEnrollment.active.where(student_id: id).select(:study_group_id)
+    Schedule.live.where(study_group_id: group_ids)
   end
 end
