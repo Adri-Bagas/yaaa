@@ -45,6 +45,27 @@ class App < Roda
           run ScheduleRoutes.freeze.app
         }
       end
+
+      r.on 'teacher' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run TeacherRoutes.freeze.app
+        }
+      end
+
+      r.on 'homeroom' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run HomeroomRoutes.freeze.app
+        }
+      end
+
+      r.on 'admin' do
+        r.run Rack::Builder.new {
+          use Authenticate
+          run AdminRoutes.freeze.app
+        }
+      end
     end
   end
 end

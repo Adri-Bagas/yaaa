@@ -16,6 +16,16 @@ namespace :attendance do
 end
 
 namespace :db do
+  desc 'Seed a demo school for local development (empty database only)'
+  task :seed do
+    require 'bundler/setup'
+    Bundler.require
+    require_relative 'config/loader'
+    require 'fileutils'
+    require 'securerandom'
+    load File.expand_path('db/seeds.rb', __dir__)
+  end
+
   desc 'Run database migrations'
   task :migrate do
     Sequel.extension :migration
