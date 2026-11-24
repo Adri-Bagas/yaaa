@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-11-24T00:41:22.480Z",
+        "reason": "archived decision-round sketch of an alternative direction; its font is part of that option, not the shipped system (docs/design-directions.md)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/model-pick.html"
+        ],
+        "createdAt": "2026-11-24T00:41:22.878Z",
+        "reason": "archived decision-round sketch of an alternative direction; its font is part of that option, not the shipped system (docs/design-directions.md)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-wayfinding.html"
+        ],
+        "createdAt": "2026-11-24T00:41:23.277Z",
+        "reason": "archived decision-round sketch of an alternative direction; its font is part of that option, not the shipped system (docs/design-directions.md)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-warm.html"
+        ],
+        "createdAt": "2026-11-24T00:41:23.703Z",
+        "reason": "archived decision-round sketch of an alternative direction; its font is part of that option, not the shipped system (docs/design-directions.md)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-11-24T00:41:24.127Z",
+        "reason": "archived decision-round sketch of an alternative direction; its font is part of that option, not the shipped system (docs/design-directions.md)"
+      }
+    ]
+  }
+}

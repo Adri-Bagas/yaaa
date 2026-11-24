@@ -1,54 +1,136 @@
 @import "tailwindcss";
 
-/* HadirKu design tokens (Figma variables) */
+/* Self-hosted so the Tauri app works offline. Lexend was designed for reading proficiency, which suits primary pupils and busy teachers alike. */
+@font-face {
+  font-family: "Lexend";
+  src: url("/fonts/lexend-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* Papan Jadwal Pelajaran: chalkboard green shell, chalk-white ground, status shown by shape and colour */
 @theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --color-background: #ffffff;
-  --color-text-primary: #111827;
-  --color-text-secondary: #6b7280;
-  --color-primary: #4f46e5;
-  --color-primary-light: #eef2ff;
-  --color-primary-soft: #c7d2fe;
-  --color-surface: #f8fafc;
-  --color-border: #e5e7eb;
-  --color-nav-inactive: #9ca3af;
-  --color-success: #22c55e;
-  --color-success-soft: #dcfce7;
-  --color-success-text: #15803d;
-  --color-warning: #f59e0b;
-  --color-warning-soft: #fef3c7;
-  --color-warning-text: #b45309;
-  --color-danger: #ef4444;
-  --color-danger-soft: #fee2e2;
-  --color-danger-text: #b91c1c;
-}
+  --font-sans: "Lexend", system-ui, sans-serif;
 
-@utility bg-brand {
-  background-image: linear-gradient(120deg, #6366f1 13%, #4338ca 86%);
-}
+  --color-ground: #f2f5f4;
+  --color-raised: #ffffff;
+  --color-sunken: #e9ece6;
+  --color-rule: #d9ded7;
+  --color-ink: #17201c;
+  --color-ink-2: #4b5650;
+  --color-ink-3: #5f6a64;
 
-@utility bg-hero {
-  background-image: linear-gradient(140deg, #6366f1 13%, #3730a3 86%);
+  --color-band: #1f4d3f;
+  --color-band-ink: #f2f5ef;
+  --color-band-ink-2: #c4d6cb;
+  --color-action: #1f4d3f;
+  --color-action-ink: #ffffff;
+  --color-action-hover: #163a2f;
+  --color-now: #c8222a;
+
+  --color-present: #1f8a4c;
+  --color-present-ink: #17683a;
+  --color-present-soft: #e2f0e6;
+  --color-late: #e19a32;
+  --color-late-ink: #8a4b00;
+  --color-late-soft: #fbebd2;
+  --color-leave: #3e64a8;
+  --color-leave-ink: #2d4f86;
+  --color-leave-soft: #e3eaf5;
+  --color-absent: #c0392b;
+  --color-absent-ink: #a3201a;
+  --color-absent-soft: #f9e3e0;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Dark theme from the Figma "Pengaturan · mode gelap" frame */
 .dark {
-  --color-background: #1e293b;
-  --color-surface: #0f172a;
-  --color-border: #334155;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-primary-light: #1e1b4b;
+  --color-ground: #111815;
+  --color-raised: #19221e;
+  --color-sunken: #0c120f;
+  --color-rule: #2b3631;
+  --color-ink: #e7ede9;
+  --color-ink-2: #a8b4ad;
+  --color-ink-3: #94a099;
+
+  --color-band: #173a2f;
+  --color-band-ink: #e7ede9;
+  --color-band-ink-2: #b4c9bc;
+  --color-action: #8dcbad;
+  --color-action-ink: #0f1a15;
+  --color-action-hover: #a6d8bf;
+  --color-now: #ff6b6b;
+
+  --color-present-ink: #8fd3a8;
+  --color-present-soft: #183526;
+  --color-late-ink: #f1be73;
+  --color-late-soft: #3a2a12;
+  --color-leave-ink: #a9c1ea;
+  --color-leave-soft: #1d2a40;
+  --color-absent-ink: #f2a29b;
+  --color-absent-soft: #3d1d1a;
   color-scheme: dark;
 }
 
-/* Icons drawn in the dark ink color need flipping on the dark theme */
-.dark .icon-ink {
-  filter: invert(1);
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--color-action);
+    overscroll-behavior-y: contain;
+  }
+
+  p,
+  h1,
+  h2 {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-present-soft);
+    color: var(--color-ink);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  label[for],
+  label:has(input),
+  [role="button"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
 }
 
-body {
-  @apply bg-background font-sans text-text-primary;
+/* Hatch for "late", dots for "closed": the same marks the strip, chips and legends use */
+@utility hatch-late {
+  background: repeating-linear-gradient(135deg, var(--color-late) 0 3px, var(--color-late-soft) 3px 7px);
+}
+
+@utility dots-closed {
+  background: radial-gradient(circle, var(--color-ink-3) 1px, transparent 1.5px) 0 50% / 6px 6px repeat-x;
 }

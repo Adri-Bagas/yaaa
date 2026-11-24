@@ -6,35 +6,36 @@
   let dark = $state(isDark());
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-10 pb-8">
-    <PageHeader title="Pengaturan" />
+<svelte:head><title>Pengaturan · HadirKu</title></svelte:head>
 
-    <section class="flex flex-col rounded-2xl border border-border bg-background p-1.5">
-      <label class="flex cursor-pointer items-center gap-3 p-3">
-        <span class="flex-1 text-sm font-medium">Mode gelap</span>
-        <input
-          type="checkbox"
-          role="switch"
-          bind:checked={dark}
-          onchange={() => setDark(dark)}
-          class="peer sr-only"
-        />
+<PageHeader title="Pengaturan" />
+
+<main class="mx-auto flex max-w-[430px] flex-col gap-6 pt-4 pb-12">
+  <ul class="border-t border-rule">
+    <li class="border-b border-rule">
+      <label class="flex h-16 items-center justify-between gap-4 px-5">
+        <span>
+          <span class="block font-semibold">Mode gelap</span>
+          <span class="block text-[13px] text-ink-3">Lebih nyaman di ruangan redup</span>
+        </span>
+        <input type="checkbox" role="switch" bind:checked={dark} onchange={() => setDark(dark)} class="peer sr-only" />
         <span
-          class="flex h-[26px] w-11 items-center rounded-full p-[3px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary {dark ? 'justify-end bg-primary' : 'bg-border'}"
+          aria-hidden="true"
+          class="flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action {dark ? 'justify-end bg-action' : 'bg-rule'}"
         >
-          <span class="size-5 rounded-full bg-white"></span>
+          <span class="size-6 rounded-full bg-raised"></span>
         </span>
       </label>
-    </section>
+    </li>
+    <li class="flex h-14 items-center justify-between border-b border-rule px-5">
+      <span class="font-semibold">Bahasa</span><span class="text-ink-2">Indonesia</span>
+    </li>
+    <li class="flex h-14 items-center justify-between border-b border-rule px-5">
+      <span class="font-semibold">Versi aplikasi</span><span class="text-ink-2">HadirKu 1.0</span>
+    </li>
+  </ul>
 
-    <section class="flex flex-col rounded-2xl border border-border bg-background p-1.5">
-      <p class="p-3 text-sm font-medium">Bahasa · Indonesia</p>
-      <p class="p-3 text-sm font-medium">Tentang HadirKu · v1.0</p>
-    </section>
-
-    <button type="button" onclick={logout} class="h-[52px] rounded-2xl border-[1.5px] border-primary bg-background text-base font-semibold text-primary">
-      Keluar
-    </button>
-  </main>
-</div>
+  <button type="button" onclick={logout} class="mx-5 h-12 rounded-[var(--radius-control)] border border-rule bg-raised font-semibold text-absent-ink transition-colors hover:bg-absent-soft">
+    Keluar dari akun
+  </button>
+</main>

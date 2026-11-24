@@ -42,3 +42,4 @@ apps/backend/storage
 # impeccable decision server state
 .impeccable/questions
 .impeccable/hook.cache.json
+.impeccable/review

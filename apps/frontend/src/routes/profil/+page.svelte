@@ -2,10 +2,23 @@
   import { api, session, type Me } from "$lib/api";
   import { handleError, logout, requireLogin } from "$lib/auth";
   import BottomNav from "$lib/BottomNav.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import TabHeader from "$lib/ui/TabHeader.svelte";
 
   let me = $state<Me | null>(null);
   let error = $state("");
   const name = $derived(me?.name ?? session.user?.name ?? "");
+  const sub = $derived(
+    me?.student
+      ? [`NIS ${me.student.local_student_id}`, me.student.study_group && `Kelas ${me.student.study_group}`, `NISN ${me.student.national_student_id}`].filter(Boolean).join(" · ")
+      : (me?.email ?? session.user?.email ?? ""),
+  );
+
+  const links = [
+    { href: "/riwayat", label: "Riwayat presensi" },
+    { href: "/izin", label: "Ajukan izin atau sakit" },
+    { href: "/profil/pengaturan", label: "Pengaturan" },
+  ];
 
   $effect(() => {
     if (!requireLogin()) return;
@@ -15,46 +28,30 @@
   });
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-12 pb-24">
-    <h1 class="text-2xl font-bold">Profil</h1>
+<svelte:head><title>Saya · HadirKu</title></svelte:head>
 
-    <section class="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-background p-5">
-      <span class="flex size-[72px] items-center justify-center rounded-full bg-primary-light text-[30px] font-semibold text-primary">
-        {name[0]?.toUpperCase() ?? "?"}
-      </span>
-      <p class="text-[17px] font-bold">{name}</p>
-      {#if me?.student}
-        <p class="text-xs text-text-secondary">
-          NIS {me.student.local_student_id}{me.student.study_group ? ` · Kelas ${me.student.study_group}` : ""}
-        </p>
-        <p class="text-xs text-text-secondary">NISN {me.student.national_student_id}</p>
-      {:else}
-        <p class="text-xs text-text-secondary">{me?.email ?? session.user?.email}</p>
-      {/if}
-    </section>
+<TabHeader title={name} {sub} />
 
-    {#if error}
-      <p role="alert" class="rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger-text">{error}</p>
-    {/if}
+<main class="mx-auto flex max-w-[430px] flex-col gap-6 pt-4 pb-28">
+  {#if error}
+    <p role="alert" class="mx-5 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {/if}
 
-    <nav class="flex flex-col rounded-2xl border border-border bg-background p-1.5">
-      <a href="/profil/pengaturan" class="flex items-center gap-3 p-3">
-        <span class="flex size-[34px] items-center justify-center rounded-full bg-surface">
-          <img src="/icons/settings.svg" alt="" width="19" height="19" />
-        </span>
-        <span class="flex-1 text-sm font-medium">Pengaturan</span>
-        <img src="/icons/chevron-right.svg" alt="" width="16" height="16" />
-      </a>
-      <button type="button" onclick={logout} class="flex items-center gap-3 p-3 text-left">
-        <span class="flex size-[34px] items-center justify-center rounded-full bg-surface">
-          <img src="/icons/logout.svg" alt="" width="19" height="19" />
-        </span>
-        <span class="flex-1 text-sm font-medium text-danger-text">Keluar</span>
-        <img src="/icons/chevron-right.svg" alt="" width="16" height="16" />
-      </button>
-    </nav>
-  </main>
-</div>
+  <nav aria-label="Akun">
+    <ul class="border-t border-rule">
+      {#each links as link (link.href)}
+        <li class="border-b border-rule">
+          <a href={link.href} class="flex h-14 items-center justify-between px-5 font-semibold transition-colors hover:bg-raised">
+            {link.label}<Icon name="next" size={18} class="text-ink-3" />
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </nav>
+
+  <button type="button" onclick={logout} class="mx-5 h-12 rounded-[var(--radius-control)] border border-rule bg-raised font-semibold text-absent-ink transition-colors hover:bg-absent-soft">
+    Keluar dari akun
+  </button>
+</main>
 
 <BottomNav />

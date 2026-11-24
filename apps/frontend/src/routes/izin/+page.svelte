@@ -3,11 +3,13 @@
   import { api } from "$lib/api";
   import { handleError, requireLogin } from "$lib/auth";
   import PageHeader from "$lib/PageHeader.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Segmented from "$lib/ui/Segmented.svelte";
 
   const MAX_SIZE = 5 * 1024 * 1024;
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
-  let kind = $state(page.url.searchParams.get("jenis") === "sakit" ? "sick" : "excused");
+  let kind = $state<"excused" | "sick">(page.url.searchParams.get("jenis") === "sakit" ? "sick" : "excused");
   let startDate = $state(today);
   let endDate = $state("");
   let reason = $state("");
@@ -22,7 +24,7 @@
 
   function pickFile(event: Event) {
     const picked = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
-    error = picked && picked.size > MAX_SIZE ? "Ukuran file maksimal 5 MB." : "";
+    error = picked && picked.size > MAX_SIZE ? "Ukuran file maksimal 5 MB. Pilih file yang lebih kecil" : "";
     file = error ? null : picked;
   }
 
@@ -46,73 +48,77 @@
     }
   }
 
-  const field = "h-12 w-full rounded-[14px] border border-border bg-background px-4 text-sm placeholder:text-text-secondary focus:outline-2 focus:outline-primary";
+  const field =
+    "h-12 w-full rounded-[var(--radius-control)] border border-rule bg-raised px-3 text-[15px] text-ink placeholder:text-ink-3 focus:border-action focus:outline-none focus-visible:outline-2 focus-visible:outline-action";
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-10 pb-8">
-    <PageHeader title="Ajukan Izin / Sakit" />
+<svelte:head><title>Ajukan izin · HadirKu</title></svelte:head>
 
-    {#if sent}
-      <section class="flex flex-col items-center gap-2.5 rounded-2xl border border-border bg-background p-6 text-center" aria-live="polite">
-        <span class="flex size-20 items-center justify-center rounded-full bg-success">
-          <img src="/icons/check-lg.svg" alt="" width="40" height="40" />
-        </span>
-        <p class="text-lg font-bold">Pengajuan terkirim</p>
-        <p class="text-[13px] text-text-secondary">Pengajuanmu menunggu persetujuan guru.</p>
-        <a href="/beranda" class="bg-brand mt-2 flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold text-white">
-          Kembali ke Beranda
-        </a>
-      </section>
-    {:else}
-      <form class="flex flex-col gap-3.5" onsubmit={submit}>
-        <div class="flex gap-2" role="radiogroup" aria-label="Jenis pengajuan">
-          {#each [["excused", "Izin"], ["sick", "Sakit"]] as [value, label]}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={kind === value}
-              onclick={() => (kind = value)}
-              class="rounded-full px-3.5 py-[7px] text-[13px] font-medium {kind === value ? 'bg-primary text-white' : 'border border-border bg-surface text-text-secondary'}"
-            >
-              {label}
-            </button>
-          {/each}
-        </div>
+<PageHeader title="Ajukan izin atau sakit" sub="Guru akan menyetujui atau menolak pengajuanmu" />
 
-        <div class="flex gap-2.5">
-          <label class="flex flex-1 flex-col gap-1.5">
-            <span class="text-[13px] font-medium">Tanggal mulai</span>
-            <input type="date" bind:value={startDate} required class={field} />
-          </label>
-          <label class="flex flex-1 flex-col gap-1.5">
-            <span class="text-[13px] font-medium">Sampai <span class="font-normal text-text-secondary">(opsional)</span></span>
-            <input type="date" bind:value={endDate} min={startDate} class={field} />
-          </label>
-        </div>
+<main class="mx-auto max-w-[430px] px-5 pt-6 pb-12">
+  {#if sent}
+    <section class="flex flex-col gap-3" aria-live="polite">
+      <p class="flex items-center gap-2 text-xl font-bold">
+        <span class="flex size-7 items-center justify-center rounded-full bg-present text-white"><Icon name="check" size={18} /></span>
+        Pengajuan terkirim
+      </p>
+      <p class="text-sm text-ink-2">Statusnya masih menunggu persetujuan guru. Kamu akan melihat hasilnya di Riwayat</p>
+      <a href="/beranda" class="mt-2 flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Kembali ke Hari ini</a>
+    </section>
+  {:else}
+    <form class="flex flex-col gap-5" onsubmit={submit}>
+      <Segmented
+        label="Jenis pengajuan"
+        options={[
+          { value: "excused", label: "Izin" },
+          { value: "sick", label: "Sakit" },
+        ]}
+        bind:value={kind}
+      />
 
+      <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1.5">
-          <span class="text-[13px] font-medium">Alasan</span>
-          <input type="text" bind:value={reason} required maxlength="500" placeholder="Tulis alasan singkat…" class={field} />
+          <span class="text-sm font-semibold">Tanggal mulai</span>
+          <input type="date" bind:value={startDate} required class={field} />
         </label>
-
-        <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] border border-dashed border-primary p-[18px] focus-within:outline-2 focus-within:outline-primary">
-          <input type="file" accept="application/pdf,image/jpeg,image/png" onchange={pickFile} class="sr-only" />
-          <span class="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
-            <img src="/icons/plus.svg" alt="" width="14" height="14" />
-            {file ? file.name : "Unggah surat / bukti"}
-          </span>
-          <span class="text-[11px] text-text-secondary">PDF, JPG atau PNG, maks. 5 MB</span>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">Sampai <span class="font-normal text-ink-3">(opsional)</span></span>
+          <input type="date" bind:value={endDate} min={startDate} class={field} />
         </label>
+      </div>
 
-        {#if error}
-          <p role="alert" class="rounded-[14px] bg-danger-soft p-3 text-[13px] font-medium text-danger-text">{error}</p>
-        {/if}
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-semibold">Alasan</span>
+        <textarea
+          bind:value={reason}
+          required
+          maxlength="500"
+          rows="3"
+          placeholder={kind === "sick" ? "Contoh: demam sejak semalam" : "Contoh: acara keluarga di luar kota"}
+          class="{field} h-auto py-3"
+        ></textarea>
+      </label>
 
-        <button type="submit" disabled={submitting} class="bg-brand h-[52px] rounded-2xl text-base font-semibold text-white disabled:opacity-60">
-          {submitting ? "Mengirim…" : "Kirim Pengajuan"}
-        </button>
-      </form>
-    {/if}
-  </main>
-</div>
+      <div class="flex flex-col gap-1.5">
+        <span id="bukti-label" class="text-sm font-semibold">Surat atau bukti <span class="font-normal text-ink-3">(opsional)</span></span>
+        <label
+          class="flex min-h-14 items-center gap-3 rounded-[var(--radius-control)] border border-dashed border-ink-3 bg-raised px-3 py-3 transition-colors focus-within:outline-2 focus-within:outline-action hover:bg-sunken"
+        >
+          <input type="file" accept="application/pdf,image/jpeg,image/png" onchange={pickFile} class="sr-only" aria-labelledby="bukti-label" aria-describedby="bukti-hint" />
+          <Icon name="plus" size={20} class="shrink-0 text-action" />
+          <span class="min-w-0 truncate text-[15px] font-semibold text-action">{file ? file.name : "Pilih file"}</span>
+        </label>
+        <span id="bukti-hint" class="text-[13px] text-ink-3">PDF, JPG atau PNG, paling besar 5 MB</span>
+      </div>
+
+      {#if error}
+        <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+      {/if}
+
+      <button type="submit" disabled={submitting} class="h-12 rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover disabled:opacity-60">
+        {submitting ? "Mengirim…" : kind === "sick" ? "Kirim laporan sakit" : "Kirim pengajuan izin"}
+      </button>
+    </form>
+  {/if}
+</main>

@@ -4,6 +4,8 @@
   import { STATUS_LABEL, STATUS_TONE } from "$lib/attendance";
   import { handleError, requireLogin } from "$lib/auth";
   import PageHeader from "$lib/PageHeader.svelte";
+  import { DAYS, hhmm } from "$lib/time";
+  import StatusMark from "$lib/ui/StatusMark.svelte";
 
   const id = Number(page.params.id);
   let detail = $state<ClassDetail | null>(null);
@@ -19,50 +21,52 @@
   });
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-10 pb-8">
-    <PageHeader title="Detail Mata Pelajaran" />
+<svelte:head><title>{detail?.subject ?? "Mata pelajaran"} · HadirKu</title></svelte:head>
 
-    {#if error}
-      <p role="alert" class="rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger-text">{error}</p>
-    {:else if !detail}
-      <p class="text-[13px] text-text-secondary">Memuat kelas…</p>
-    {:else}
-      <section class="bg-brand flex flex-col gap-1.5 rounded-[20px] p-[18px] text-white">
-        <h2 class="text-lg font-bold">{detail.subject}</h2>
-        <p class="text-xs opacity-90">{[detail.teacher, detail.room].filter(Boolean).join(" · ")}</p>
-      </section>
+<PageHeader
+  title={detail?.subject ?? "Mata pelajaran"}
+  sub={detail ? `${DAYS[detail.day_of_week]} ${hhmm(detail.start_time)}–${hhmm(detail.end_time)} · ${[detail.teacher, detail.room].filter(Boolean).join(" · ")}` : undefined}
+/>
 
-      <div class="flex gap-2.5">
-        {#each [[detail.meetings, "Pertemuan", ""], [detail.attended, "Hadir", "text-success-text"], [detail.percent === null ? "–" : `${detail.percent}%`, "Persentase", "text-primary"]] as [value, label, tone]}
-          <div class="flex flex-1 flex-col gap-0.5 rounded-2xl border border-border bg-background p-3">
-            <span class="text-xl font-bold {tone}">{value}</span>
-            <span class="text-[11px] text-text-secondary">{label}</span>
-          </div>
-        {/each}
-      </div>
-
-      <h2 class="text-sm font-semibold">Pertemuan terakhir</h2>
-      <section class="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4">
-        {#each detail.recent as a (a.id)}
-          <div class="flex items-center gap-2.5">
-            <span class="flex-1 text-[13px] font-medium">{date(a.attendance_date)}</span>
-            <span class="rounded-[10px] px-2.5 py-1 text-[11px] font-semibold {STATUS_TONE[a.status]}">{STATUS_LABEL[a.status]}</span>
-          </div>
+<main class="mx-auto flex max-w-[430px] flex-col gap-6 px-5 pt-6 pb-12">
+  {#if error}
+    <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {:else if !detail}
+    <p class="text-sm text-ink-2">Memuat…</p>
+  {:else}
+    <section aria-label="Ringkasan kehadiran">
+      <p class="text-lg leading-snug">
+        {#if detail.meetings}
+          Hadir di <span class="font-bold">{detail.attended}</span> dari <span class="font-bold">{detail.meetings}</span> pertemuan
+          <span class="font-bold">({detail.percent}%)</span>
         {:else}
-          <p class="text-[13px] text-text-secondary">Belum ada pertemuan.</p>
-        {/each}
-      </section>
+          Belum ada pertemuan tercatat
+        {/if}
+      </p>
+    </section>
 
-      <a href="/presensi/{detail.id}" class="bg-brand flex h-[52px] items-center justify-center rounded-2xl text-base font-semibold text-white">
-        Absen Sekarang
-      </a>
-      <a href="/riwayat" class="flex h-[52px] items-center justify-center rounded-2xl border-[1.5px] border-primary bg-background text-base font-semibold text-primary">
-        Riwayat Presensi
-      </a>
-      <a href="/izin" class="flex h-[52px] items-center justify-center rounded-2xl border-[1.5px] border-primary bg-background text-base font-semibold text-primary">
-        Ajukan Izin / Sakit
-      </a>
-    {/if}
-  </main>
-</div>
+    <section>
+      <h2 class="text-sm font-semibold">Pertemuan terakhir</h2>
+      <ul class="mt-2 border-t border-rule">
+        {#each detail.recent as a (a.id)}
+          <li class="flex h-14 items-center justify-between gap-3 border-b border-rule">
+            <span class="text-[15px]">{date(a.attendance_date)}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] font-semibold {STATUS_TONE[a.status]}">
+              <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
+            </span>
+          </li>
+        {:else}
+          <li class="py-4 text-sm text-ink-2">Belum ada pertemuan</li>
+        {/each}
+      </ul>
+    </section>
+
+    <div class="flex flex-col gap-2">
+      <a href="/presensi/{detail.id}" class="flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Buka presensi hari ini</a>
+      <div class="flex gap-2">
+        <a href="/riwayat" class="flex h-12 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-rule bg-raised text-sm font-semibold transition-colors hover:bg-sunken">Semua riwayat</a>
+        <a href="/izin" class="flex h-12 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-rule bg-raised text-sm font-semibold transition-colors hover:bg-sunken">Ajukan izin</a>
+      </div>
+    </div>
+  {/if}
+</main>

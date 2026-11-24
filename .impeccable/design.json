@@ -1,0 +1,777 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T00:41:29.814Z",
+  "title": "Design System: HadirKu",
+  "extensions": {
+    "colorMeta": {
+      "chalkboard": {
+        "role": "primary",
+        "displayName": "Chalkboard Green",
+        "canonical": "#1f4d3f",
+        "cssVar": "--color-band",
+        "dark": "#173a2f",
+        "tonalRamp": [
+          "#000f09",
+          "#012c21",
+          "#1b493b",
+          "#3b6859",
+          "#5a8878",
+          "#7baa99",
+          "#a8cec0",
+          "#e6f2ed"
+        ]
+      },
+      "chalkboard-ink": {
+        "role": "primary",
+        "displayName": "Chalk",
+        "canonical": "#f2f5ef",
+        "cssVar": "--color-band-ink",
+        "dark": "#e7ede9",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232521",
+          "#3e413c",
+          "#5c5f5a",
+          "#7c7e79",
+          "#9d9f9a",
+          "#c3c5c0",
+          "#eeefed"
+        ]
+      },
+      "chalkboard-ink-soft": {
+        "role": "primary",
+        "displayName": "Soft Chalk",
+        "canonical": "#c4d6cb",
+        "cssVar": "--color-band-ink-2",
+        "dark": "#b4c9bc",
+        "tonalRamp": [
+          "#060d09",
+          "#1a2820",
+          "#35443b",
+          "#526259",
+          "#718278",
+          "#92a399",
+          "#bac8c0",
+          "#ebf0ed"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Action Green",
+        "canonical": "#1f4d3f",
+        "cssVar": "--color-action",
+        "dark": "#8dcbad",
+        "tonalRamp": [
+          "#000f09",
+          "#012c21",
+          "#1b493b",
+          "#3b6859",
+          "#5a8878",
+          "#7baa99",
+          "#a8cec0",
+          "#e6f2ed"
+        ]
+      },
+      "action-ink": {
+        "role": "primary",
+        "displayName": "Action Ink",
+        "canonical": "#ffffff",
+        "cssVar": "--color-action-ink",
+        "dark": "#0f1a15",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "Action Green Deep",
+        "canonical": "#163a2f",
+        "cssVar": "--color-action-hover",
+        "dark": "#a6d8bf",
+        "tonalRamp": [
+          "#000f09",
+          "#052b21",
+          "#24483c",
+          "#42665a",
+          "#618779",
+          "#82a89a",
+          "#aeccc1",
+          "#e7f1ed"
+        ]
+      },
+      "spidol-red": {
+        "role": "secondary",
+        "displayName": "Spidol Red",
+        "canonical": "#c8222a",
+        "cssVar": "--color-now",
+        "dark": "#ff6b6b",
+        "tonalRamp": [
+          "#1f0001",
+          "#4b0005",
+          "#7c010f",
+          "#b1031a",
+          "#db383a",
+          "#fe645f",
+          "#ffaba3",
+          "#ffe9e6"
+        ]
+      },
+      "chalk-ground": {
+        "role": "neutral",
+        "displayName": "Chalk Ground",
+        "canonical": "#f2f5f4",
+        "cssVar": "--color-ground",
+        "dark": "#111815",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#222524",
+          "#3e403f",
+          "#5c5e5d",
+          "#7b7e7d",
+          "#9c9f9e",
+          "#c2c5c4",
+          "#eeefee"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "cssVar": "--color-raised",
+        "dark": "#19221e",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "slate-sunken": {
+        "role": "neutral",
+        "displayName": "Slate Sunken",
+        "canonical": "#e9ece6",
+        "cssVar": "--color-sunken",
+        "dark": "#0c120f",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232520",
+          "#3e413c",
+          "#5c5f59",
+          "#7c7e79",
+          "#9d9f9a",
+          "#c3c5c0",
+          "#eeefed"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#d9ded7",
+        "cssVar": "--color-rule",
+        "dark": "#2b3631",
+        "tonalRamp": [
+          "#0a0c09",
+          "#222520",
+          "#3d413b",
+          "#5b5f59",
+          "#7a7f78",
+          "#9ba099",
+          "#c2c5c0",
+          "#eeefed"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#17201c",
+        "cssVar": "--color-ink",
+        "dark": "#e7ede9",
+        "tonalRamp": [
+          "#070d0a",
+          "#1d2622",
+          "#39423e",
+          "#56605c",
+          "#75807b",
+          "#96a29c",
+          "#bdc7c2",
+          "#ecefee"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#4b5650",
+        "cssVar": "--color-ink-2",
+        "dark": "#a8b4ad",
+        "tonalRamp": [
+          "#070d0a",
+          "#1d2721",
+          "#38433d",
+          "#56615b",
+          "#75817a",
+          "#96a29b",
+          "#bdc7c1",
+          "#ecefed"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#5f6a64",
+        "cssVar": "--color-ink-3",
+        "dark": "#94a099",
+        "tonalRamp": [
+          "#070d0a",
+          "#1d2722",
+          "#38433d",
+          "#56615b",
+          "#75807a",
+          "#96a29b",
+          "#bdc7c1",
+          "#ecefed"
+        ]
+      },
+      "present": {
+        "role": "tertiary",
+        "displayName": "Present",
+        "canonical": "#1f8a4c",
+        "cssVar": "--color-present",
+        "tonalRamp": [
+          "#001004",
+          "#002d13",
+          "#014d25",
+          "#037139",
+          "#2c9355",
+          "#53b675",
+          "#8ed8a3",
+          "#def6e4"
+        ]
+      },
+      "present-ink": {
+        "role": "tertiary",
+        "displayName": "Present Ink",
+        "canonical": "#17683a",
+        "cssVar": "--color-present-ink",
+        "dark": "#8fd3a8",
+        "tonalRamp": [
+          "#001004",
+          "#002d14",
+          "#014d27",
+          "#206e40",
+          "#448f5f",
+          "#67b27f",
+          "#9ad4ab",
+          "#e2f4e6"
+        ]
+      },
+      "present-soft": {
+        "role": "tertiary",
+        "displayName": "Present Soft",
+        "canonical": "#e2f0e6",
+        "cssVar": "--color-present-soft",
+        "dark": "#183526",
+        "tonalRamp": [
+          "#070d09",
+          "#1c2720",
+          "#38433b",
+          "#556159",
+          "#748178",
+          "#95a299",
+          "#bdc7c0",
+          "#ecefed"
+        ]
+      },
+      "late": {
+        "role": "tertiary",
+        "displayName": "Late",
+        "canonical": "#e19a32",
+        "cssVar": "--color-late",
+        "tonalRamp": [
+          "#130900",
+          "#341f00",
+          "#593700",
+          "#805204",
+          "#aa6f04",
+          "#d48e20",
+          "#f1b870",
+          "#feebd5"
+        ]
+      },
+      "late-ink": {
+        "role": "tertiary",
+        "displayName": "Late Ink",
+        "canonical": "#8a4b00",
+        "cssVar": "--color-late-ink",
+        "dark": "#f1be73",
+        "tonalRamp": [
+          "#160700",
+          "#391c00",
+          "#603301",
+          "#8a4b01",
+          "#ad6b2f",
+          "#d18d52",
+          "#efb78a",
+          "#feebdc"
+        ]
+      },
+      "late-soft": {
+        "role": "tertiary",
+        "displayName": "Late Soft",
+        "canonical": "#fbebd2",
+        "cssVar": "--color-late-soft",
+        "dark": "#3a2a12",
+        "tonalRamp": [
+          "#110a02",
+          "#2e220e",
+          "#4a3e29",
+          "#695b46",
+          "#897b65",
+          "#ab9c85",
+          "#cec2af",
+          "#f2eee8"
+        ]
+      },
+      "leave": {
+        "role": "tertiary",
+        "displayName": "Leave",
+        "canonical": "#3e64a8",
+        "cssVar": "--color-leave",
+        "tonalRamp": [
+          "#000827",
+          "#001e59",
+          "#193c7c",
+          "#365c9f",
+          "#557cc2",
+          "#759ee7",
+          "#a4c5fe",
+          "#e6efff"
+        ]
+      },
+      "leave-ink": {
+        "role": "tertiary",
+        "displayName": "Leave Ink",
+        "canonical": "#2d4f86",
+        "cssVar": "--color-leave-ink",
+        "dark": "#a9c1ea",
+        "tonalRamp": [
+          "#000924",
+          "#012053",
+          "#1d3e74",
+          "#3a5d95",
+          "#597eb8",
+          "#799fdd",
+          "#a6c6f8",
+          "#e5efff"
+        ]
+      },
+      "leave-soft": {
+        "role": "tertiary",
+        "displayName": "Leave Soft",
+        "canonical": "#e3eaf5",
+        "cssVar": "--color-leave-soft",
+        "dark": "#1d2a40",
+        "tonalRamp": [
+          "#080b10",
+          "#1f242c",
+          "#3b4049",
+          "#585e67",
+          "#777e87",
+          "#989fa9",
+          "#bfc4cd",
+          "#edeef1"
+        ]
+      },
+      "absent": {
+        "role": "tertiary",
+        "displayName": "Absent",
+        "canonical": "#c0392b",
+        "cssVar": "--color-absent",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0100",
+          "#7c0300",
+          "#aa2116",
+          "#d04939",
+          "#f76d5a",
+          "#ffab9e",
+          "#fee9e5"
+        ]
+      },
+      "absent-ink": {
+        "role": "tertiary",
+        "displayName": "Absent Ink",
+        "canonical": "#a3201a",
+        "cssVar": "--color-absent-ink",
+        "dark": "#f2a29b",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0001",
+          "#7d0003",
+          "#a8251e",
+          "#ce4b40",
+          "#f56f60",
+          "#feab9f",
+          "#ffe9e5"
+        ]
+      },
+      "absent-soft": {
+        "role": "tertiary",
+        "displayName": "Absent Soft",
+        "canonical": "#f9e3e0",
+        "cssVar": "--color-absent-soft",
+        "dark": "#3d1d1a",
+        "tonalRamp": [
+          "#120808",
+          "#2f201e",
+          "#4c3b39",
+          "#6b5956",
+          "#8b7875",
+          "#ad9996",
+          "#d0c0bd",
+          "#f3edec"
+        ]
+      },
+      "karton-blue": {
+        "role": "tertiary",
+        "displayName": "Karton Blue",
+        "canonical": "#5e8fc9",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#000b1e",
+          "#002449",
+          "#0e4074",
+          "#305f96",
+          "#4f80b9",
+          "#70a2dd",
+          "#a0c8f8",
+          "#e4f0ff"
+        ]
+      },
+      "karton-mustard": {
+        "role": "tertiary",
+        "displayName": "Karton Mustard",
+        "canonical": "#d9a53b",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#120a00",
+          "#312100",
+          "#543b01",
+          "#795704",
+          "#a17400",
+          "#c89525",
+          "#e7bd72",
+          "#faedd6"
+        ]
+      },
+      "karton-sage": {
+        "role": "tertiary",
+        "displayName": "Karton Sage",
+        "canonical": "#6fa877",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#001002",
+          "#002d0c",
+          "#124d21",
+          "#346c3e",
+          "#548d5d",
+          "#75af7d",
+          "#a4d2aa",
+          "#e4f3e6"
+        ]
+      },
+      "karton-terracotta": {
+        "role": "tertiary",
+        "displayName": "Karton Terracotta",
+        "canonical": "#d0705f",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#1f0000",
+          "#490500",
+          "#731b0f",
+          "#973d2f",
+          "#bc5e4e",
+          "#e17f6e",
+          "#fdad9d",
+          "#fee9e5"
+        ]
+      },
+      "karton-teal": {
+        "role": "tertiary",
+        "displayName": "Karton Teal",
+        "canonical": "#4fa3a5",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#000e0f",
+          "#012a2b",
+          "#04494b",
+          "#016b6e",
+          "#368c8e",
+          "#5baeb0",
+          "#92d1d3",
+          "#dff3f3"
+        ]
+      },
+      "karton-tan": {
+        "role": "tertiary",
+        "displayName": "Karton Tan",
+        "canonical": "#b9805a",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#170600",
+          "#3b1a00",
+          "#623005",
+          "#844f29",
+          "#a66e49",
+          "#ca9069",
+          "#e9b99a",
+          "#fbebe1"
+        ]
+      },
+      "karton-slate": {
+        "role": "tertiary",
+        "displayName": "Karton Slate",
+        "canonical": "#8a8fa8",
+        "source": "apps/frontend/src/lib/time.ts subjectTone (not a theme variable; no dark variant)",
+        "tonalRamp": [
+          "#080a16",
+          "#1f2236",
+          "#3a3e54",
+          "#585c73",
+          "#777c94",
+          "#989db6",
+          "#bfc3d8",
+          "#eceef5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Live clock on the check-in screen only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Band title on the four main tabs and the home date."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sub-page band titles, history day numbers, summary sentences."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Subject names (bold), row labels and buttons (semibold), running text."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Secondary meta lines, section headings (semibold), band sub-lines."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status chips, nav tabs, chart values, hints (regular weight)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Period label (ke-1) and Garis Jendela tick times only."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Garis Jendela fill and the slide knob's settle or return."
+      },
+      {
+        "name": "fill",
+        "value": "200ms",
+        "purpose": "The only state animation: the strip fills solid on check-in. Removed under prefers-reduced-motion."
+      },
+      {
+        "name": "color-change",
+        "value": "150ms",
+        "purpose": "Hover and checked colour transitions on rows, segmented options and toggles."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column",
+        "value": "430px",
+        "purpose": "One centred column on every viewport; band content measure 390px. No structural breakpoints."
+      }
+    ],
+    "utilities": [
+      {
+        "name": "hatch-late",
+        "value": "repeating-linear-gradient(135deg, var(--color-late) 0 3px, var(--color-late-soft) 3px 7px)",
+        "purpose": "Late segments and late marks."
+      },
+      {
+        "name": "dots-closed",
+        "value": "radial-gradient(circle, var(--color-ink-3) 1px, transparent 1.5px) 0 50% / 6px 6px repeat-x",
+        "purpose": "Closed-during-lesson segment."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--color-action); outline-offset: 2px",
+        "purpose": "Global :focus-visible."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action per screen: submit, sign in, go to today.",
+      "html": "<button class=\"ds-btn-primary\">Masuk dengan akun sekolah</button>",
+      "css": ".ds-btn-primary{height:48px;padding:0 16px;border:0;border-radius:8px;background:var(--color-action, #1f4d3f);color:var(--color-action-ink, #fff);font:600 16px/1.5 Lexend,system-ui,sans-serif;transition:background-color .15s}.ds-btn-primary:hover{background:var(--color-action-hover, #163a2f)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-action, #1f4d3f);outline-offset:2px}.ds-btn-primary:disabled{opacity:.6;cursor:not-allowed}"
+    },
+    {
+      "name": "Secondary Row Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Bordered paper button for a deeper view (chevron) or a destructive action (Absent Ink text).",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#\">Bandingkan dengan semester lalu <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></a>",
+      "css": ".ds-btn-secondary{display:flex;height:48px;align-items:center;justify-content:space-between;padding:0 16px;border:1px solid var(--color-rule, #d9ded7);border-radius:8px;background:var(--color-raised, #fff);color:var(--color-ink, #17201c);font:600 16px/1.5 Lexend,system-ui,sans-serif;text-decoration:none;transition:background-color .15s}.ds-btn-secondary svg{color:var(--color-ink-3, #5f6a64)}.ds-btn-secondary:hover{background:var(--color-sunken, #e9ece6)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-action, #1f4d3f);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "48px paper field with its label above; focus turns the border and ring Action Green.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input type=\"email\" placeholder=\"nama@sekolah.sch.id\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:600 14px/1.43 Lexend,system-ui,sans-serif;color:var(--color-ink, #17201c)}.ds-field input{height:48px;padding:0 12px;border:1px solid var(--color-rule, #d9ded7);border-radius:8px;background:var(--color-raised, #fff);color:inherit;font:400 15px Lexend,system-ui,sans-serif}.ds-field input::placeholder{color:var(--color-ink-3, #5f6a64)}.ds-field input:focus{border-color:var(--color-action, #1f4d3f);outline:none}.ds-field input:focus-visible{outline:2px solid var(--color-action, #1f4d3f)}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip-present",
+      "description": "Status label with its shape mark: solid present, hatched late, outlined leave, crossed absent.",
+      "html": "<span class=\"ds-chip ds-present\"><i class=\"ds-mark\"></i>Hadir</span> <span class=\"ds-chip ds-late\"><i class=\"ds-mark\"></i>Terlambat</span> <span class=\"ds-chip ds-leave\"><i class=\"ds-mark\"></i>Izin</span> <span class=\"ds-chip ds-absent\"><i class=\"ds-mark\"></i>Alpa</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;font:600 13px/1.5 Lexend,system-ui,sans-serif}.ds-mark{display:inline-block;width:10px;height:10px;border-radius:2px;box-sizing:border-box}.ds-present{background:var(--color-present-soft, #e2f0e6);color:var(--color-present-ink, #17683a)}.ds-present .ds-mark{background:var(--color-present, #1f8a4c)}.ds-late{background:var(--color-late-soft, #fbebd2);color:var(--color-late-ink, #8a4b00)}.ds-late .ds-mark{background:repeating-linear-gradient(135deg,var(--color-late, #e19a32) 0 3px,var(--color-late-soft, #fbebd2) 3px 7px)}.ds-leave{background:var(--color-leave-soft, #e3eaf5);color:var(--color-leave-ink, #2d4f86)}.ds-leave .ds-mark{border:1.5px solid var(--color-leave, #3e64a8)}.ds-absent{background:var(--color-absent-soft, #f9e3e0);color:var(--color-absent-ink, #a3201a)}.ds-absent .ds-mark{border:1.5px solid var(--color-absent, #c0392b);background:linear-gradient(45deg,transparent calc(50% - .75px),var(--color-absent, #c0392b) calc(50% - .75px) calc(50% + .75px),transparent calc(50% + .75px))}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Native radio group in a sunken trough; the checked option lifts to paper and goes to Ink.",
+      "html": "<fieldset class=\"ds-seg\"><legend>Pilih hari</legend><label><input type=\"radio\" name=\"d\" checked>Sen</label><label><input type=\"radio\" name=\"d\">Sel</label><label><input type=\"radio\" name=\"d\">Rab</label><label><input type=\"radio\" name=\"d\">Kam</label><label><input type=\"radio\" name=\"d\">Jum</label></fieldset>",
+      "css": ".ds-seg{display:flex;gap:4px;margin:0;padding:4px;border:0;border-radius:8px;background:var(--color-sunken, #e9ece6);font:600 14px Lexend,system-ui,sans-serif}.ds-seg legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ds-seg label{flex:1;display:flex;height:40px;align-items:center;justify-content:center;padding:0 12px;border-radius:6px;color:var(--color-ink-2, #4b5650);cursor:pointer;transition:color .15s,background-color .15s}.ds-seg label:hover{color:var(--color-ink, #17201c)}.ds-seg input{position:absolute;opacity:0;width:1px;height:1px}.ds-seg label:has(input:checked){background:var(--color-raised, #fff);color:var(--color-ink, #17201c)}.ds-seg label:has(input:focus-visible){outline:2px solid var(--color-action, #1f4d3f);outline-offset:2px}"
+    },
+    {
+      "name": "Band Header",
+      "kind": "custom",
+      "refersTo": "band-header",
+      "description": "Chalkboard-green top band: title or date, kelas, and the one line that says what happens next.",
+      "html": "<header class=\"ds-band\"><div class=\"ds-band-top\"><h1>Selasa, 24 November</h1><span>Kelas 7A</span></div><p>Sekarang <b>07.32</b> · Absen jam ke-2 (Bahasa Indonesia) sedang dibuka</p></header>",
+      "css": ".ds-band{padding:20px;background:var(--color-band, #1f4d3f);color:var(--color-band-ink, #f2f5ef);font-family:Lexend,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-band-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.ds-band h1{margin:0;font-size:22px;font-weight:700}.ds-band span,.ds-band p{font-size:14px;color:var(--color-band-ink-2, #c4d6cb)}.ds-band p{margin:8px 0 0}.ds-band b{font-weight:600;color:var(--color-band-ink, #f2f5ef)}"
+    },
+    {
+      "name": "Timetable Row with Garis Jendela",
+      "kind": "custom",
+      "refersTo": "timetable-row-open",
+      "description": "Signature: 68px time column, 1px rules, karton tag, and the open lesson's check-in window strip with the red now needle.",
+      "html": "<ol class=\"ds-tt\"><li><div class=\"ds-time\"><small>ke-1</small>06.18<span>06.58</span></div><div class=\"ds-body\"><p class=\"ds-subj\"><i style=\"background:#5e8fc9\"></i>Matematika</p><p class=\"ds-meta\">Ruang 7A · Waktu absen habis</p></div></li><li class=\"ds-open\"><div class=\"ds-time\"><small>ke-2</small>07.38<span>08.18</span></div><div class=\"ds-body\"><p class=\"ds-subj\"><i style=\"background:#6fa877\"></i>Bahasa Indonesia</p><p class=\"ds-meta\">Ruang 7A · Absen dibuka</p><div class=\"ds-strip\" role=\"img\" aria-label=\"Jendela absen\"><span class=\"ds-ok\" style=\"width:16.7%\"></span><span class=\"ds-late\" style=\"width:25%\"></span><span class=\"ds-closed\" style=\"width:41.6%\"></span><span class=\"ds-late\" style=\"width:16.7%\"></span><b style=\"left:6%\"></b></div></div></li></ol>",
+      "css": ".ds-tt{margin:0;padding:0;list-style:none;border-top:1px solid var(--color-rule, #d9ded7);font-family:Lexend,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--color-ink, #17201c)}.ds-tt li{display:grid;grid-template-columns:68px 1fr;border-bottom:1px solid var(--color-rule, #d9ded7)}.ds-tt li.ds-open{background:var(--color-raised, #fff)}.ds-time{padding:16px 0 0 20px;font-size:14px;font-weight:700}.ds-time small{display:block;font-size:12px;font-weight:600;color:var(--color-ink-3, #5f6a64)}.ds-time span{display:block;font-weight:400;color:var(--color-ink-3, #5f6a64)}.ds-body{padding:16px 20px 16px 12px;border-left:1px solid var(--color-rule, #d9ded7)}.ds-subj{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}.ds-subj i{flex:none;width:10px;height:10px;border-radius:2px}.ds-meta{margin:4px 0 0;font-size:14px;color:var(--color-ink-2, #4b5650)}.ds-strip{position:relative;display:flex;height:12px;margin-top:16px;border:1px solid var(--color-rule, #d9ded7);border-radius:3px;background:var(--color-raised, #fff)}.ds-ok{background:var(--color-present, #1f8a4c)}.ds-late{background:repeating-linear-gradient(135deg,var(--color-late, #e19a32) 0 3px,var(--color-late-soft, #fbebd2) 3px 7px)}.ds-closed{background:radial-gradient(circle,var(--color-ink-3, #5f6a64) 1px,transparent 1.5px) 0 50%/6px 6px repeat-x}.ds-strip b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;transform:translateX(-50%);background:var(--color-now, #c8222a)}"
+    },
+    {
+      "name": "Slide Check-In",
+      "kind": "custom",
+      "refersTo": "slide-check-in",
+      "description": "60px pill track with a 52px knob; drag to the end or tap the knob once.",
+      "html": "<div class=\"ds-slide\"><span class=\"ds-trail\"></span><p>Geser untuk absen</p><button aria-label=\"Geser untuk absen sekarang\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 7l5 5-5 5M13 7l5 5-5 5\"/></svg></button></div>",
+      "css": ".ds-slide{position:relative;height:60px;overflow:hidden;border:1px solid var(--color-rule, #d9ded7);border-radius:9999px;background:var(--color-sunken, #e9ece6);font:600 15px Lexend,system-ui,sans-serif}.ds-trail{position:absolute;top:0;bottom:0;left:0;width:60px;border-radius:9999px;background:var(--color-present-soft, #e2f0e6)}.ds-slide p{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding-left:48px;color:var(--color-ink-2, #4b5650)}.ds-slide button{position:absolute;top:4px;left:4px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border:0;border-radius:9999px;background:var(--color-action, #1f4d3f);color:var(--color-action-ink, #fff);transition:transform .2s cubic-bezier(.22,1,.36,1),background-color .15s}.ds-slide button:hover{background:var(--color-action-hover, #163a2f)}.ds-slide button:focus-visible{outline:2px solid var(--color-action, #1f4d3f);outline-offset:2px}"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Text-only tabs like a timetable's column heads; the active tab is Ink with a 32x3px Action Green marker on top.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Menu utama\"><a href=\"#\" aria-current=\"page\">Hari ini</a><a href=\"#\">Jadwal</a><a href=\"#\">Rekap</a><a href=\"#\">Saya</a></nav>",
+      "css": ".ds-nav{display:flex;border-top:1px solid var(--color-rule, #d9ded7);background:var(--color-raised, #fff);font:600 13px Lexend,system-ui,sans-serif}.ds-nav a{position:relative;flex:1;display:flex;height:56px;align-items:center;justify-content:center;color:var(--color-ink-2, #4b5650);text-decoration:none;transition:color .15s}.ds-nav a:hover,.ds-nav a[aria-current]{color:var(--color-ink, #17201c)}.ds-nav a[aria-current]::before{content:\"\";position:absolute;top:0;width:32px;height:3px;border-radius:0 0 2px 2px;background:var(--color-action, #1f4d3f)}.ds-nav a:focus-visible{outline:2px solid var(--color-action, #1f4d3f);outline-offset:-2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Papan Jadwal Pelajaran",
+    "overview": "The school day is drawn as the timetable taped to the classroom wall. A chalkboard-green band at the top carries the day, the clock and what happens next; below it, a fixed time column on the left and lessons on the right, every row closed by a 1px rule. Nothing floats. The one lesson that is open steps forward onto white paper and shows its check-in window as a drawn time strip, the Garis Jendela, with a spidol-red needle for \"now\".\n\nThe density is that of a printed schedule: compact rows, plain words, figures that line up. Status is told by shape first and colour second (solid present, hatched late, outlined leave, crossed absent, dotted closed), so it reads for a child, on a cheap screen, or without colour vision. Motion is a single act: the strip fills solid in 200ms when a check-in succeeds.\n\nThe system rejects the attendance-app default of floating cards, a gradient hero metric and icon tiles. Light and dark themes share one structure; dark swaps the chalk ground for a near-black slate and keeps the band.",
+    "keyCharacteristics": [
+      "Chalkboard-green top band; chalk-white ground; near-black ink.",
+      "Rows on 1px rules instead of cards; a 68px time column with tabular Indonesian times (07.00).",
+      "Status marks that differ in shape, never in colour alone.",
+      "Small square karton tags identify subjects.",
+      "Flat: no shadows anywhere.",
+      "One 200ms ease-out fill is the only animation."
+    ],
+    "rules": [
+      {
+        "name": "The Chalkboard Rule",
+        "body": "Chalkboard green is structure: it is the top band and nothing else. It never fills cards, chips, marks or decorative areas; anything that marks \"active\" or \"current\" uses Action Green, which stays visible in both themes.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Red Line Rule",
+        "body": "Spidol red marks \"now\" and only \"now\". Errors use Absent Red, which is a different token.",
+        "section": "colors"
+      },
+      {
+        "name": "The Karton Tag Rule",
+        "body": "Subject tones appear only as 10px square tags (`rounded.tag`) beside the subject name. Never as text colour, row fill or chart colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Timetable Figures Rule",
+        "body": "Every number is tabular (`font-variant-numeric: tabular-nums` on body). Times use the Indonesian dot, 07.00, never 07:00. Start time bold in Ink, end time regular in Ink 3, stacked.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shouting Rule",
+        "body": "No uppercase, no tracking, no eyebrow labels. Section headings are 14px semibold in Ink 2, sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The 1px Rule",
+        "body": "Every division is a 1px `rule` line. Lists are rows on rules, never stacks of cards with gaps.",
+        "section": "layout"
+      },
+      {
+        "name": "The Time Column Rule",
+        "body": "Anything scheduled sits in the 68px left column with its period above it; teacher screens use the same column so student and teacher timetables align.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Wall Rule",
+        "body": "Nothing casts a shadow. To bring something forward, put it on Paper White; to make a well, use Slate Sunken.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every scheduled thing in the 68px time column with Indonesian dot times (07.00) in tabular figures.",
+      "Do separate rows with 1px `rule` lines and run lists edge to edge.",
+      "Do pair every status colour with its StatusMark shape and a text label.",
+      "Do bring the active item forward with Paper White, never with a shadow.",
+      "Do keep controls at least 44px tall (48px buttons and inputs).",
+      "Do give every gesture a tap alternative and say so in a hint line.",
+      "Do limit motion to the 200ms ease-out fill, removed under reduced motion."
+    ],
+    "donts": [
+      "Don't use box-shadows, gradients or floating cards for lists.",
+      "Don't use Spidol Red for anything but the \"now\" needle.",
+      "Don't use karton tones as text, fills or chart colours.",
+      "Don't use icon tiles or a tab bar with icons; navigation is text.",
+      "Don't add uppercase kickers or eyebrow labels above headings.",
+      "Don't write times with a colon.",
+      "Don't paint a mark in Chalkboard Green; in dark mode the band (#173a2f) is a surface tone below 3:1 against the ground and Paper White. Marks use Action Green."
+    ]
+  }
+}

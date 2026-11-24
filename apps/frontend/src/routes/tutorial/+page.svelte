@@ -1,32 +1,18 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { finishOnboarding } from "$lib/onboarding";
+  import PageHeader from "$lib/PageHeader.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import StatusMark from "$lib/ui/StatusMark.svelte";
+  import WindowStrip from "$lib/ui/WindowStrip.svelte";
 
   const steps = [
-    {
-      icon: "chevs",
-      tone: "bg-primary-soft",
-      title: "Geser untuk absen",
-      short: "Geser tombol presensi saat sudah berada di kelas.",
-      desc: "Saat kelas dimulai, geser tombol presensi ke kanan. Selesai dalam satu gerakan.",
-    },
-    {
-      icon: "chart",
-      tone: "bg-success-soft",
-      title: "Pantau kehadiranmu",
-      short: "Lihat rekap dan statistik kehadiran tiap mata pelajaran.",
-      desc: "Grafik dan riwayat menunjukkan kehadiran, izin, dan alpa secara real-time.",
-    },
-    {
-      icon: "file",
-      tone: "bg-warning-soft",
-      title: "Ajukan izin tanpa kertas",
-      short: "Kirim izin atau sakit lengkap dengan lampiran, tanpa kertas.",
-      desc: "Pilih tanggal, tulis alasan, lampirkan bukti, lalu kirim ke guru.",
-    },
+    { title: "Lihat jendela absen", desc: "Garis di bawah tiap pelajaran menunjukkan kapan kamu bisa absen. Padat berarti tepat waktu, arsir berarti terlambat, titik-titik berarti ditutup." },
+    { title: "Geser sekali untuk absen", desc: "Saat absen dibuka, geser tombol sampai ujung atau ketuk sekali. Jam yang dicatat adalah jam server sekolah, bukan jam HP-mu." },
+    { title: "Izin atau sakit tanpa kertas", desc: "Pilih tanggal, tulis alasan, lampirkan surat kalau ada. Guru yang menyetujui, hasilnya tercatat di riwayatmu." },
   ];
+  const sampleNow = new Date(2026, 0, 5, 7, 6);
 
-  // 0 = overview, 1..3 = steps
   let step = $state(0);
 
   function done() {
@@ -35,61 +21,43 @@
   }
 </script>
 
-<main class="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-background px-6 pt-[52px] pb-12">
-  {#if step === 0}
-    <div class="flex items-center justify-between">
-      <button type="button" aria-label="Kembali" onclick={() => history.back()} class="flex size-10 items-center justify-center rounded-full bg-surface">
-        <img src="/icons/back-sm.svg" alt="" width="20" height="20" class="icon-ink" />
-      </button>
-      <button type="button" onclick={done} class="p-2 text-[13px] font-semibold text-text-secondary">Lewati</button>
-    </div>
-    <h1 class="mt-4 text-[26px] font-bold">Cara Kerja HadirKu</h1>
-    <p class="mt-4 text-sm text-text-secondary">Tiga langkah singkat supaya kamu langsung paham cara memakai aplikasi.</p>
-    <ol class="mt-4 flex flex-col gap-4">
-      {#each steps as s}
-        <li class="flex items-center gap-3.5 rounded-[18px] bg-surface p-4">
-          <span class="flex size-[52px] shrink-0 items-center justify-center rounded-2xl {s.tone}">
-            <img src="/icons/step-{s.icon}.svg" alt="" width="24" height="24" />
-          </span>
-          <span class="flex flex-col gap-[3px]">
-            <span class="text-[15px] font-semibold">{s.title}</span>
-            <span class="text-xs text-text-secondary">{s.short}</span>
-          </span>
-        </li>
-      {/each}
-    </ol>
-    <button type="button" onclick={() => (step = 1)} class="bg-brand mt-auto h-[52px] rounded-2xl text-[15px] font-semibold text-white shadow-[0_6px_16px_rgba(79,69,229,0.3)]">
-      Mulai Tutorial
-    </button>
-  {:else}
-    {@const s = steps[step - 1]}
-    <div class="flex h-10 justify-end">
-      {#if step < steps.length}
-        <button type="button" onclick={done} class="p-2 text-[13px] font-semibold text-text-secondary">Lewati</button>
-      {/if}
-    </div>
-    <div class="relative mx-auto mt-4 size-[300px]">
-      <img src="/icons/illus-outer.svg" alt="" width="300" height="300" class="absolute inset-0" />
-      <img src="/icons/illus-mid.svg" alt="" width="210" height="210" class="absolute top-[45px] left-[45px]" />
-      <span class="bg-brand absolute top-[85px] left-[85px] flex size-[130px] items-center justify-center rounded-full shadow-[0_12px_28px_rgba(79,69,229,0.35)]">
-        <img src="/icons/illus-{s.icon}.svg" alt="" width="58" height="58" />
-      </span>
-    </div>
-    <div class="mt-10 flex flex-col gap-2.5 px-2 text-center">
-      <h1 class="text-2xl font-bold">{s.title}</h1>
-      <p class="text-sm text-text-secondary">{s.desc}</p>
-    </div>
-    <div class="mt-auto flex justify-center gap-1.5 pt-8" aria-label="Langkah {step} dari {steps.length}">
-      {#each steps as _, i}
-        <span class="h-2 rounded {i === step - 1 ? 'w-6 bg-primary' : 'w-2 bg-primary-soft'}"></span>
-      {/each}
-    </div>
+<svelte:head><title>Cara kerja · HadirKu</title></svelte:head>
+
+<PageHeader title="Cara kerja HadirKu" sub="Langkah {step + 1} dari {steps.length}" />
+
+<main class="mx-auto flex min-h-[calc(100dvh-88px)] max-w-[430px] flex-col px-5 pt-8 pb-[max(env(safe-area-inset-bottom),32px)]">
+  <figure class="rounded-[var(--radius-card)] border border-rule bg-raised p-5" aria-hidden="true">
+    {#if step === 0}
+      <p class="font-bold">Matematika · 07.00–07.40</p>
+      <div class="mt-4"><WindowStrip start="07:00" end="07:40" now={sampleNow} size="lg" /></div>
+    {:else if step === 1}
+      <div class="relative h-[60px] rounded-full border border-rule bg-sunken">
+        <span class="absolute inset-y-0 left-0 w-3/4 rounded-full bg-present-soft"></span>
+        <span class="absolute top-1 left-[calc(75%-56px)] flex size-[52px] items-center justify-center rounded-full bg-action text-action-ink"><Icon name="slide" size={22} /></span>
+      </div>
+      <p class="mt-4 flex items-center gap-2 text-sm font-semibold"><StatusMark status="present" /> Tercatat 06.56 · tepat waktu</p>
+    {:else}
+      <ul class="flex flex-col gap-3 text-sm">
+        <li class="flex items-center gap-2"><StatusMark status="excused" /> Izin · acara keluarga · menunggu guru</li>
+        <li class="flex items-center gap-2"><StatusMark status="sick" /> Sakit · surat dokter.pdf · disetujui</li>
+        <li class="flex items-center gap-2"><StatusMark status="absent" /> Alpa · tidak ada keterangan</li>
+      </ul>
+    {/if}
+  </figure>
+
+  <h1 class="mt-8 text-2xl font-bold">{steps[step].title}</h1>
+  <p class="mt-3 text-[15px] leading-relaxed text-ink-2">{steps[step].desc}</p>
+
+  <div class="mt-auto flex flex-col gap-2 pt-10">
     <button
       type="button"
-      onclick={() => (step < steps.length ? step++ : done())}
-      class="bg-brand mt-16 h-[52px] rounded-2xl text-[15px] font-semibold text-white shadow-[0_6px_16px_rgba(79,69,229,0.3)]"
+      onclick={() => (step < steps.length - 1 ? step++ : done())}
+      class="h-12 rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover"
     >
-      {step < steps.length ? "Lanjut" : "Mulai Sekarang"}
+      {step < steps.length - 1 ? "Lanjut" : "Masuk sekarang"}
     </button>
-  {/if}
+    {#if step < steps.length - 1}
+      <button type="button" onclick={done} class="h-12 rounded-[var(--radius-control)] font-semibold text-ink-2 transition-colors hover:bg-sunken">Lewati</button>
+    {/if}
+  </div>
 </main>

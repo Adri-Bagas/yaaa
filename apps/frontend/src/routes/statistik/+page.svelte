@@ -3,14 +3,17 @@
   import { handleError, requireLogin } from "$lib/auth";
   import BottomNav from "$lib/BottomNav.svelte";
   import { monthly, totals } from "$lib/stats";
+  import { subjectTone } from "$lib/time";
+  import Icon from "$lib/ui/Icon.svelte";
+  import TabHeader from "$lib/ui/TabHeader.svelte";
 
   let history = $state<Attendance[] | null>(null);
   let classes = $state<ClassSummary[]>([]);
   let error = $state("");
-  let selected = $state<number | null>(null);
 
   const t = $derived(totals(history ?? [], classes));
   const months = $derived(monthly(history ?? []));
+  const bySubject = $derived([...classes].sort((a, b) => (a.percent ?? 101) - (b.percent ?? 101)));
 
   $effect(() => {
     if (!requireLogin()) return;
@@ -23,68 +26,69 @@
   });
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-12 pb-24">
-    <h1 class="text-2xl font-bold">Statistik</h1>
+<svelte:head><title>Rekap · HadirKu</title></svelte:head>
 
-    {#if error}
-      <p role="alert" class="rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger-text">{error}</p>
-    {:else if history === null}
-      <p class="text-[13px] text-text-secondary">Memuat statistik…</p>
-    {:else}
-      <div class="flex gap-2.5">
-        {#each [[t.attended, "Kelas dihadiri"], [t.percent === null ? "–" : `${t.percent}%`, "Rata-rata hadir"], [`${t.hours} jam`, "Total jam belajar"]] as [value, label]}
-          <div class="flex flex-1 flex-col gap-0.5 rounded-2xl border border-border bg-background p-3">
-            <span class="text-lg font-bold text-primary">{value}</span>
-            <span class="text-[10px] text-text-secondary">{label}</span>
+<TabHeader title="Rekap kehadiran" sub="Dihitung dari semua presensimu yang tercatat" />
+
+<main class="mx-auto flex max-w-[430px] flex-col gap-8 px-5 pt-6 pb-28">
+  {#if error}
+    <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {:else if history === null}
+    <p class="text-sm text-ink-2">Memuat rekap…</p>
+  {:else if history.length === 0}
+    <p class="rounded-[var(--radius-card)] border border-dashed border-rule p-6 text-center text-sm text-ink-2">Rekap muncul setelah presensi pertamamu tercatat</p>
+  {:else}
+    <section aria-label="Ringkasan">
+      <p class="text-lg leading-snug">
+        Kamu hadir di <span class="font-bold">{t.attended}</span> dari <span class="font-bold">{history.length}</span> pertemuan
+        <span class="font-bold">({t.percent}%)</span>
+      </p>
+      <p class="mt-1 text-[15px] text-ink-2">{t.excused} izin atau sakit · {t.hours} jam belajar tercatat</p>
+    </section>
+
+    <section>
+      <h2 class="text-sm font-semibold">Kehadiran per bulan</h2>
+      <div class="mt-4 flex h-40 items-end justify-between gap-2 border-b border-rule">
+        {#each months as m, i (m.label)}
+          {@const current = i === months.length - 1}
+          <div class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span class="text-[13px] font-semibold {current ? 'text-ink' : 'text-ink-3'}">{m.percent === null ? "–" : `${m.percent}%`}</span>
+            <span
+              class="w-full max-w-9 rounded-t-[3px] {current ? 'bg-action' : 'bg-rule'}"
+              style="height: {m.percent === null ? 2 : Math.max(m.percent, 2)}px"
+            ></span>
           </div>
         {/each}
       </div>
+      <div class="mt-1.5 flex justify-between gap-2" aria-hidden="true">
+        {#each months as m (m.label)}<span class="flex-1 text-center text-[13px] text-ink-3">{m.label}</span>{/each}
+      </div>
+    </section>
 
-      <section class="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4">
-        <h2 class="text-[13px] font-semibold">Kehadiran per bulan</h2>
-        <div class="flex h-[130px] items-end justify-between">
-          {#each months as m, i}
-            <div class="relative flex flex-col items-center gap-1">
-              {#if selected === i}
-                <span class="absolute -top-6 rounded-lg bg-text-primary px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-background">
-                  {m.percent === null ? "Tidak ada data" : `${m.percent}%`}
-                </span>
-              {/if}
-              <button
-                type="button"
-                aria-label="{m.label}: {m.percent === null ? 'tidak ada data' : `${m.percent}% hadir`}"
-                aria-pressed={selected === i}
-                onclick={() => (selected = selected === i ? null : i)}
-                class="w-[30px] rounded-lg {selected === i ? 'bg-primary' : 'bg-primary-soft'}"
-                style="height: {Math.max(m.percent ?? 0, 4)}px"
-              ></button>
-              <span class="text-[10px] text-text-secondary">{m.label}</span>
-            </div>
-          {/each}
-        </div>
-      </section>
-
-      <section class="flex flex-col gap-2.5 rounded-2xl border border-border bg-background p-4">
-        <h2 class="text-[13px] font-semibold">Per mata pelajaran</h2>
-        {#each classes as c (c.id)}
-          <div class="flex items-center gap-2.5">
-            <span class="w-[70px] truncate text-xs font-medium">{c.subject}</span>
-            <span class="h-2 flex-1 overflow-hidden rounded bg-surface">
-              <span class="block h-2 {(c.percent ?? 0) >= 75 ? 'bg-success' : 'bg-warning'}" style="width: {c.percent ?? 0}%"></span>
+    <section>
+      <h2 class="text-sm font-semibold">Per mata pelajaran</h2>
+      <ul class="mt-2 border-t border-rule">
+        {#each bySubject as c (c.id)}
+          <li class="border-b border-rule py-3">
+            <span class="flex items-center justify-between gap-3 text-sm">
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="size-2.5 shrink-0 rounded-[2px]" style="background: {subjectTone(c.subject)}"></span>
+                {c.subject}
+              </span>
+              <span class="shrink-0 font-bold">{c.percent === null ? "–" : `${c.percent}%`} <span class="font-normal text-ink-3">· {c.attended}/{c.meetings}</span></span>
             </span>
-            <span class="text-xs font-semibold">{c.percent === null ? "–" : `${c.percent}%`}</span>
-          </div>
-        {:else}
-          <p class="text-[13px] text-text-secondary">Belum ada jadwal kelas.</p>
+            <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-sunken">
+              <span class="block h-full rounded-full {(c.percent ?? 0) >= 75 ? 'bg-present' : 'bg-ink-3'}" style="width: {c.percent ?? 0}%"></span>
+            </span>
+          </li>
         {/each}
-      </section>
+      </ul>
+    </section>
 
-      <a href="/statistik/semester" class="flex h-[52px] items-center justify-center rounded-2xl border-[1.5px] border-primary bg-background text-base font-semibold text-primary">
-        Bandingkan Semester
-      </a>
-    {/if}
-  </main>
-</div>
+    <a href="/statistik/semester" class="flex h-12 items-center justify-between rounded-[var(--radius-control)] border border-rule bg-raised px-4 font-semibold transition-colors hover:bg-sunken">
+      Bandingkan dengan semester lalu <Icon name="next" size={18} class="text-ink-3" />
+    </a>
+  {/if}
+</main>
 
 <BottomNav />

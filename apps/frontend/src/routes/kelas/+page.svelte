@@ -2,28 +2,21 @@
   import { api, type ClassSummary } from "$lib/api";
   import { handleError, requireLogin } from "$lib/auth";
   import BottomNav from "$lib/BottomNav.svelte";
-
-  const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  import { DAYS, hhmm, subjectTone } from "$lib/time";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Segmented from "$lib/ui/Segmented.svelte";
+  import TabHeader from "$lib/ui/TabHeader.svelte";
 
   let classes = $state<ClassSummary[] | null>(null);
   let error = $state("");
-  let tab = $state<"upcoming" | "attended">("upcoming");
 
-  // Minutes from now until the class's next weekly meeting starts
-  function untilNext(c: ClassSummary) {
-    const now = new Date();
-    const [h, m] = c.start_time.split(":").map(Number);
-    const minutes = ((c.day_of_week - now.getDay() + 7) % 7) * 1440 + h * 60 + m - (now.getHours() * 60 + now.getMinutes());
-    return minutes < 0 ? minutes + 7 * 1440 : minutes;
-  }
-
-  const shown = $derived(
-    tab === "upcoming"
-      ? [...(classes ?? [])].sort((a, b) => untilNext(a) - untilNext(b))
-      : (classes ?? []).filter((c) => c.last_attended_at),
+  const today = new Date().getDay();
+  // Monday to Friday always, plus Saturday/Sunday only when lessons fall on them
+  const days = $derived(
+    [...new Set([1, 2, 3, 4, 5, ...(classes ?? []).map((c) => c.day_of_week)])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)),
   );
-
-  const shortDate = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  let day = $state(String(today === 0 || today === 6 ? 1 : today));
+  const shown = $derived((classes ?? []).filter((c) => c.day_of_week === Number(day)).sort((a, b) => a.start_time.localeCompare(b.start_time)));
 
   $effect(() => {
     if (!requireLogin()) return;
@@ -33,60 +26,53 @@
   });
 </script>
 
-<div class="min-h-dvh bg-surface">
-  <main class="mx-auto flex max-w-[430px] flex-col gap-3.5 px-5 pt-12 pb-24">
-    <h1 class="text-2xl font-bold">Kelas Saya</h1>
+<svelte:head><title>Jadwal · HadirKu</title></svelte:head>
 
-    <div class="flex gap-2" role="tablist">
-      {#each [["upcoming", "Akan Datang"], ["attended", "Sudah Dihadiri"]] as [key, label]}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === key}
-          onclick={() => (tab = key as typeof tab)}
-          class="rounded-full px-3.5 py-[7px] text-[13px] font-medium {tab === key ? 'bg-primary text-white' : 'border border-border bg-surface text-text-secondary'}"
-        >
-          {label}
-        </button>
-      {/each}
-    </div>
+<TabHeader title="Jadwal pelajaran" sub="Kehadiranmu per mata pelajaran ada di tiap baris">
+  <Segmented
+    label="Pilih hari"
+    options={days.map((d) => ({ value: String(d), label: DAYS[d].slice(0, 3) }))}
+    bind:value={day}
+  />
+</TabHeader>
 
-    {#if error}
-      <p role="alert" class="rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger-text">{error}</p>
-    {:else if classes === null}
-      <p class="text-[13px] text-text-secondary">Memuat kelas…</p>
-    {:else if shown.length === 0}
-      <p class="rounded-2xl border border-border bg-background p-4 text-[13px] text-text-secondary">
-        {tab === "upcoming" ? "Belum ada jadwal kelas." : "Belum ada kelas yang dihadiri."}
-      </p>
-    {:else}
+<main class="mx-auto max-w-[430px] pb-24">
+  <div class="flex items-center justify-between px-5 pt-3 pb-1">
+    <h2 class="text-sm font-semibold text-ink-2">{DAYS[Number(day)]}{Number(day) === today ? " · hari ini" : ""}</h2>
+    <a href="/cari" class="-mr-3 inline-flex h-12 items-center gap-1.5 px-3 text-sm font-semibold text-action hover:underline">
+      <Icon name="search" size={18} />Cari
+    </a>
+  </div>
+  {#if error}
+    <p role="alert" class="m-5 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {:else if classes === null}
+    <p class="px-5 text-sm text-ink-2">Memuat jadwal…</p>
+  {:else if shown.length === 0}
+    <p class="mx-5 rounded-[var(--radius-card)] border border-dashed border-rule p-6 text-center text-sm text-ink-2">
+      {classes.length ? "Tidak ada pelajaran di hari ini" : "Belum ada jadwal. Jadwal muncul setelah kamu terdaftar di kelas"}
+    </p>
+  {:else}
+    <ol class="border-t border-rule">
       {#each shown as c (c.id)}
-        <a href="/kelas/{c.id}" class="flex flex-col gap-2.5 rounded-2xl border border-border bg-background p-4">
-          <span class="flex items-center gap-2.5">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-[16.8px] font-semibold text-primary">
-              {c.subject[0]}
-            </span>
-            <span class="flex min-w-0 flex-col gap-0.5">
-              <span class="truncate text-sm font-semibold">{c.subject}</span>
-              <span class="truncate text-[11px] text-text-secondary">
-                {#if tab === "upcoming"}
-                  {DAYS[c.day_of_week]} · {c.start_time.replace(":", ".")}{c.teacher ? ` · ${c.teacher}` : ""}
-                {:else}
-                  Terakhir hadir · {shortDate(c.last_attended_at!)}
-                {/if}
+        <li class="border-b border-rule">
+          <a href="/kelas/{c.id}" class="grid grid-cols-[68px_1fr_auto] items-start transition-colors hover:bg-raised">
+            <span class="pt-4 pl-5 text-sm font-bold">{hhmm(c.start_time)}<span class="block font-normal text-ink-3">{hhmm(c.end_time)}</span></span>
+            <span class="min-w-0 border-l border-rule py-4 pl-3">
+              <span class="flex items-center gap-2 font-bold">
+                <span class="size-2.5 shrink-0 rounded-[2px]" style="background: {subjectTone(c.subject)}"></span>
+                <span class="truncate">{c.subject}</span>
               </span>
+              <span class="mt-1 block truncate text-sm text-ink-2">{[c.teacher, c.room].filter(Boolean).join(" · ")}</span>
             </span>
-          </span>
-          <span class="flex items-center gap-2.5">
-            <span class="h-2 flex-1 overflow-hidden rounded bg-surface">
-              <span class="block h-2 {(c.percent ?? 0) >= 75 ? 'bg-success' : 'bg-warning'}" style="width: {c.percent ?? 0}%"></span>
+            <span class="py-4 pr-5 pl-2 text-right">
+              <span class="block font-bold">{c.percent === null ? "–" : `${c.percent}%`}</span>
+              <span class="block text-[13px] text-ink-3">{c.attended}/{c.meetings} hadir</span>
             </span>
-            <span class="text-xs font-semibold">{c.percent === null ? "–" : `${c.percent}%`}</span>
-          </span>
-        </a>
+          </a>
+        </li>
       {/each}
-    {/if}
-  </main>
-</div>
+    </ol>
+  {/if}
+</main>
 
 <BottomNav />

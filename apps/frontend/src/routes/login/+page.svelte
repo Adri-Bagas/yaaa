@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { api, session, type User } from "$lib/api";
+  import { api, ApiError, session, type User } from "$lib/api";
+  import PageHeader from "$lib/PageHeader.svelte";
   import { finishOnboarding } from "$lib/onboarding";
 
   let email = $state("");
@@ -22,64 +23,66 @@
       finishOnboarding();
       goto("/beranda", { replaceState: true });
     } catch (e) {
-      error = e instanceof Error ? e.message : "Gagal masuk";
+      error =
+        e instanceof ApiError && e.status === 401
+          ? "Email atau kata sandi salah. Periksa lagi, atau minta wali kelas mengatur ulang kata sandimu"
+          : "Tidak bisa terhubung ke server. Coba lagi sebentar lagi";
     } finally {
       loading = false;
     }
   }
 </script>
 
-<main class="mx-auto flex min-h-dvh max-w-[430px] flex-col gap-5 px-6 pt-16">
-  <a href="/mulai" aria-label="Kembali" class="flex size-10 items-center justify-center rounded-full border border-border bg-surface">
-    <img src="/icons/chevron-left.svg" alt="" width="22" height="22" class="icon-ink" />
-  </a>
-  <div class="flex flex-col gap-1.5">
-    <h1 class="text-[28px] leading-normal font-bold tracking-tight">Selamat datang kembali</h1>
-    <p class="text-sm text-text-secondary">Masuk untuk melihat jadwal dan presensimu.</p>
-  </div>
+<svelte:head><title>Masuk · HadirKu</title></svelte:head>
 
+<PageHeader title="Masuk ke HadirKu" sub="Pakai akun yang diberikan sekolah" />
+
+<main class="mx-auto max-w-[430px] px-5 pt-6 pb-12">
   <form class="flex flex-col gap-5" onsubmit={login}>
-    <div class="flex flex-col gap-4">
-      <label class="flex flex-col gap-1.5">
-        <span class="text-[13px] font-medium">Email</span>
-        <input
-          type="email"
-          bind:value={email}
-          required
-          autocomplete="username"
-          placeholder="contoh: siswa@sekolah.sch.id"
-          class="h-[52px] rounded-[14px] border border-border bg-surface px-4 text-[15px] placeholder:text-text-secondary focus:outline-2 focus:outline-primary"
-        />
-      </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-semibold">Email</span>
+      <input
+        type="email"
+        bind:value={email}
+        required
+        autocomplete="username"
+        inputmode="email"
+        placeholder="nama@sekolah.sch.id"
+        class="h-12 rounded-[var(--radius-control)] border border-rule bg-raised px-3 text-[15px] placeholder:text-ink-3 focus:border-action focus:outline-none focus-visible:outline-2 focus-visible:outline-action"
+      />
+    </label>
 
-      <label class="flex flex-col gap-1.5">
-        <span class="text-[13px] font-medium">Kata sandi</span>
-        <span class="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-border bg-surface px-4 focus-within:outline-2 focus-within:outline-primary">
-          <input
-            type={showPassword ? "text" : "password"}
-            bind:value={password}
-            required
-            autocomplete="current-password"
-            placeholder="••••••••"
-            class="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-text-secondary"
-          />
-          <button type="button" class="text-[13px] font-medium text-primary" onclick={() => (showPassword = !showPassword)}>
-            {showPassword ? "Sembunyi" : "Tampil"}
-          </button>
-        </span>
-      </label>
-    </div>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-semibold">Kata sandi</span>
+      <span class="flex h-12 items-center rounded-[var(--radius-control)] border border-rule bg-raised pl-3 focus-within:border-action focus-within:outline-2 focus-within:outline-action">
+        <input
+          type={showPassword ? "text" : "password"}
+          bind:value={password}
+          required
+          autocomplete="current-password"
+          class="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+        />
+        <button
+          type="button"
+          aria-pressed={showPassword}
+          class="h-full rounded-r-[var(--radius-control)] px-4 text-sm font-semibold text-action hover:bg-sunken"
+          onclick={() => (showPassword = !showPassword)}
+        >
+          {showPassword ? "Sembunyikan" : "Tampilkan"}
+        </button>
+      </span>
+    </label>
 
     {#if error}
-      <p role="alert" class="rounded-[14px] bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger-text">{error}</p>
+      <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
     {/if}
 
     <button
       type="submit"
       disabled={loading}
-      class="bg-brand h-[52px] rounded-2xl text-base font-semibold text-white disabled:opacity-60"
+      class="h-12 rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover disabled:opacity-60"
     >
-      {loading ? "Memproses…" : "Masuk"}
+      {loading ? "Memeriksa…" : "Masuk"}
     </button>
   </form>
 </main>
