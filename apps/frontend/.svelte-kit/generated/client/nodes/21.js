@@ -1,1 +1,0 @@
-export { default as component } from "../../../../src/routes/guru/wali/hari/[date]/+page.svelte";

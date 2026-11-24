@@ -43,3 +43,7 @@ apps/backend/storage
 .impeccable/questions
 .impeccable/hook.cache.json
 .impeccable/review
+
+# SvelteKit generated output
+.svelte-kit
+build
