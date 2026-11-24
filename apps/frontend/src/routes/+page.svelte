@@ -2,11 +2,12 @@
   import { goto } from "$app/navigation";
   import { session } from "$lib/api";
   import { onboarded } from "$lib/onboarding";
+  import { homeFor } from "$lib/roles";
 
   // Brief splash, then on to the right screen
   $effect(() => {
     const timer = setTimeout(() => {
-      goto(session.token ? "/beranda" : onboarded() ? "/login" : "/mulai", { replaceState: true });
+      goto(session.token ? homeFor(session.user?.roles) : onboarded() ? "/login" : "/mulai", { replaceState: true });
     }, 900);
     return () => clearTimeout(timer);
   });

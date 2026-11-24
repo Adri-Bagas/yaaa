@@ -1,8 +1,11 @@
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 
-export type User = { id: number; name: string; email: string };
+export type Role = "student" | "teacher" | "homeroom" | "admin";
+export type User = { id: number; name: string; email: string; roles?: Role[] };
 export type Me = User & {
+  roles: Role[];
   student: { local_student_id: string; national_student_id: string; study_group: string | null } | null;
+  teacher: { employee_number: string; homeroom_groups: { id: number; name: string }[] } | null;
 };
 export type Attendance = {
   id: number;
@@ -60,8 +63,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(BASE + path, {
+function request(path: string, init: RequestInit) {
+  return fetch(BASE + path, {
     ...init,
     headers: {
       // FormData sets its own multipart content-type
@@ -70,11 +73,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init.headers,
     },
   });
+}
+
+async function fail(res: Response): Promise<never> {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401) session.clear();
-    const error = Array.isArray(body.error) ? body.error.join(", ") : body.error;
-    throw new ApiError(res.status, error ?? "Terjadi kesalahan");
-  }
-  return body as T;
+  if (res.status === 401) session.clear();
+  const error = Array.isArray(body.error) ? body.error.join(", ") : body.error;
+  throw new ApiError(res.status, error ?? "Terjadi kesalahan");
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await request(path, init);
+  if (!res.ok) return fail(res);
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+// For authorised files (proof uploads, CSV exports): the token has to travel in a header, so links cannot point at them
+export async function apiBlob(path: string): Promise<Blob> {
+  const res = await request(path, {});
+  if (!res.ok) return fail(res);
+  return res.blob();
 }

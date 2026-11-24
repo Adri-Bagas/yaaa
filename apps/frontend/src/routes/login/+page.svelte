@@ -3,6 +3,7 @@
   import { api, ApiError, session, type User } from "$lib/api";
   import PageHeader from "$lib/PageHeader.svelte";
   import { finishOnboarding } from "$lib/onboarding";
+  import { homeFor } from "$lib/roles";
 
   let email = $state("");
   let password = $state("");
@@ -21,7 +22,7 @@
       });
       session.save(res.token, res.user);
       finishOnboarding();
-      goto("/beranda", { replaceState: true });
+      goto(homeFor(res.user.roles), { replaceState: true });
     } catch (e) {
       error =
         e instanceof ApiError && e.status === 401
