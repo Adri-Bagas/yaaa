@@ -69,7 +69,19 @@ Also:
 
 ## CI and releases
 
-This branch has no CI, because the backend workflow went with the backend. When the backend is back, add `.github/workflows/backend.yml` with two jobs:
+**Frontend** (`.github/workflows/frontend.yml`). On pull requests and pushes that touch `apps/frontend/**`, it runs `bun run check` and `bun test`. It then builds `apps/frontend/Dockerfile`, a static build served by nginx with SPA fallback.
+
+- **Where it goes.** The image is pushed to GHCR as `ghcr.io/<owner>/yaaa-frontend` from `main` and from `v*` tags. Pull requests build it without pushing.
+- **API URL.** The URL is baked in at build time. Set the repository variable `VITE_API_URL` (Settings, then Secrets and variables, then Actions, then Variables); the default is `http://localhost:3000/api`.
+
+Build and run it locally:
+
+```sh
+docker build -t yaaa-frontend --build-arg VITE_API_URL=http://localhost:3000/api apps/frontend
+docker run --rm -p 8080:80 yaaa-frontend
+```
+
+**Backend.** The backend workflow was removed together with the backend. When the backend is back, add `.github/workflows/backend.yml` with two jobs:
 - **test**: on pull requests and pushes that touch `apps/backend/**`, set up Ruby 3.4 and run every `test/*_test.rb`.
 - **image**: after the tests pass, build `apps/backend/Dockerfile` and push it to GHCR as `ghcr.io/<owner>/yaaa-backend`. Push only from `main` and from `v*` tags; on pull requests, build without pushing.
 
