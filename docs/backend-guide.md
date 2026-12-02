@@ -37,6 +37,17 @@ Window state for the UI is `upcoming` (before T-10), `open`, `closed` or `over` 
 
 Check-in is refused when: the user is not a student, the student is not enrolled in the lesson's group, the lesson does not run today, the window gives no status, or a record already exists. Put a **unique constraint on (student_id, schedule_id, attendance_date)** and let the database reject duplicates. This also covers two taps at once.
 
+### Location check (optional per room)
+
+A room with a location (`latitude`, `longitude`, `radius` in metres, default 50) only accepts check-ins from inside that radius. The check-in body then carries `latitude`, `longitude` and `accuracy` (metres) from the phone's GPS.
+
+- No position sent: refuse with "Aktifkan lokasi untuk absen di ruang ini".
+- `accuracy` above 100 m: refuse and ask the student to try again.
+- Pass when `haversine(room, phone) - accuracy <= radius`. Otherwise refuse and say how far outside the student is.
+- Rooms without a location skip the check. `GET /schedules/today` returns `needs_location: true` for lessons in a room with a location, so the app reads GPS only then.
+
+Check the window first, then the location. A student who cannot pass the location check (GPS broken) is handled by the teacher's correction.
+
 ### Mark absent (scheduled job)
 
 Run it every few minutes (`rake attendance:mark_absent` from cron). For each lesson today whose window is over, insert `absent` for every enrolled student with no record. Use `INSERT ... ON CONFLICT DO NOTHING`, and skip students who have an **accepted** request covering today.
@@ -103,7 +114,7 @@ The existing migrations were written before this guide; they are in git history 
 | `academic_years` | year `2026/2027`, is_active |
 | `study_groups` | name, grade_level, academic_year_id, **homeroom_teacher_id**; unique (name, academic_year_id) |
 | `student_enrollments` | student_id, study_group_id, academic_year_id, status enum (active, retained, promoted, graduated); unique (student_id, academic_year_id) |
-| `venues`, `rooms` | building and room; location columns are optional (location check is out of scope) |
+| `venues`, `rooms` | building and room; a room's optional location and radius drive the location check |
 | `subjects` | name, grade_level |
 | `schedules` | study_group, room, subject, teacher, day_of_week, start_time, end_time; check start < end |
 | `attendances` | student, schedule, attendance_date, check_in_time, status enum (present, late, excused, sick, absent), status_notes, request_attendance_id; **unique (student, schedule, date)** |

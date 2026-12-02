@@ -2,6 +2,7 @@
   import { api, type Attendance, type ClassSummary, type Me, type TodayClass } from "$lib/api";
   import { STATUS_LABEL, STATUS_TONE, WINDOW_LABEL, summary } from "$lib/attendance";
   import { handleError, requireLogin } from "$lib/auth";
+  import { checkInBody } from "$lib/location";
   import BottomNav from "$lib/BottomNav.svelte";
   import { clock, hhmm, longDate, minutesNow, minutesOf, subjectTone } from "$lib/time";
   import Icon from "$lib/ui/Icon.svelte";
@@ -37,7 +38,7 @@
   async function checkIn(c: TodayClass) {
     checkInError = "";
     try {
-      const attendance = await api<Attendance>("/attendances", { method: "POST", body: JSON.stringify({ schedule_id: c.id }) });
+      const attendance = await api<Attendance>("/attendances", { method: "POST", body: await checkInBody(c) });
       classes = (classes ?? []).map((x) => (x.id === c.id ? { ...x, attendance } : x));
       history = [attendance, ...history];
       return true;
@@ -128,6 +129,7 @@
                   {c.room}{a.check_in_time ? ` · ${clock(new Date(a.check_in_time))}` : ""}
                 {:else}
                   {c.room} · {WINDOW_LABEL[c.window]}
+                  {#if c.needs_location && (c.window === "upcoming" || c.window === "open")}<span class="inline-flex items-center gap-1"><Icon name="map-pin" size={14} />Cek lokasi, nyalakan GPS</span>{/if}
                 {/if}
               </p>
             </a>
@@ -135,9 +137,10 @@
               <div class="mt-4"><WindowStrip start={c.start_time} end={c.end_time} {now} filled={justIn} /></div>
             {/if}
             {#if open && !a}
-              <div class="mt-3"><SlideCheckIn label="Geser untuk absen" onCheckIn={() => checkIn(c)} /></div>
+              <div class="mt-3"><SlideCheckIn label="Geser untuk absen" busyLabel={c.needs_location ? "Mencari lokasimu…" : "Mencatat…"} onCheckIn={() => checkIn(c)} /></div>
               {#if checkInError}
                 <p role="alert" class="mt-2 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{checkInError}</p>
+                {#if c.needs_location}<p class="mt-2 text-[13px] text-ink-2">Sudah di kelas tapi lokasi tetap gagal? Minta guru mapel mencatat kehadiranmu, guru bisa mengoreksi status</p>{/if}
               {/if}
             {/if}
             {#if a?.status === "absent"}

@@ -155,7 +155,8 @@ paths:
       description: |
         Status comes from the server clock and the attendance window (see the guide).
         Refused when the student is not enrolled, the lesson is not today, the window is closed,
-        or the student already checked in.
+        or the student already checked in. When the lesson's room has a location (`needs_location`),
+        also refused without a position, with `accuracy` above 100 m, or outside the room's radius.
       requestBody:
         required: true
         content:
@@ -165,6 +166,9 @@ paths:
               required: [schedule_id]
               properties:
                 schedule_id: { type: integer }
+                latitude: { type: number, description: "Phone GPS, sent only when needs_location" }
+                longitude: { type: number }
+                accuracy: { type: number, description: GPS accuracy in metres }
       responses:
         "201":
           description: Created
@@ -815,6 +819,9 @@ components:
             properties:
               name: { type: string }
               venue: { type: string, description: Building name }
+              latitude: { type: [string, number], description: "Empty with longitude to turn the location check off; both or neither" }
+              longitude: { type: [string, number] }
+              radius: { type: [string, integer], description: "Metres, 10 to 1000; empty = 50" }
     ScheduleInput:
       required: true
       content:
@@ -912,6 +919,7 @@ components:
         id: { type: integer }
         subject: { type: string }
         room: { type: string }
+        needs_location: { type: boolean, description: "The room verifies location, so check-in must send the phone's position" }
         start_time: { type: string, example: "07:00" }
         end_time: { type: string, example: "07:40" }
         window: { $ref: "#/components/schemas/Window" }
@@ -1191,6 +1199,9 @@ components:
         id: { type: integer }
         name: { type: string }
         venue: { type: [string, "null"] }
+        latitude: { type: [number, "null"], description: "Null = no location check in this room" }
+        longitude: { type: [number, "null"] }
+        radius: { type: [integer, "null"], description: Metres }
 
     AdminSchedule:
       type: object

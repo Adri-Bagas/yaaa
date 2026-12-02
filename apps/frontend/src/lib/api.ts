@@ -19,6 +19,8 @@ export type TodayClass = {
   id: number;
   subject: string;
   room: string;
+  // The room verifies location, so check-in sends the phone's position
+  needs_location?: boolean;
   start_time: string;
   end_time: string;
   window: "upcoming" | "open" | "closed" | "over";

@@ -3,6 +3,7 @@
   import { api, type Attendance, type TodayClass } from "$lib/api";
   import { STATUS_LABEL, STATUS_TONE } from "$lib/attendance";
   import { handleError, requireLogin } from "$lib/auth";
+  import { checkInBody } from "$lib/location";
   import PageHeader from "$lib/PageHeader.svelte";
   import { clock, hhmm, longDate } from "$lib/time";
   import Icon from "$lib/ui/Icon.svelte";
@@ -46,7 +47,7 @@
     try {
       const attendance = await api<Attendance>("/attendances", {
         method: "POST",
-        body: JSON.stringify({ schedule_id: id }),
+        body: await checkInBody(cls),
       });
       cls = { ...cls, attendance };
       return true;
@@ -92,7 +93,10 @@
           Status hari ini sudah tercatat: {STATUS_LABEL[cls.attendance.status]}
         </p>
       {:else if cls.window === "open"}
-        <SlideCheckIn label="Geser untuk absen" onCheckIn={checkIn} />
+        <SlideCheckIn label="Geser untuk absen" busyLabel={cls.needs_location ? "Mencari lokasimu…" : "Mencatat…"} onCheckIn={checkIn} />
+        {#if cls.needs_location}
+          <p class="flex items-center gap-2 text-sm text-ink-2"><Icon name="map-pin" size={16} />Lokasimu dicek saat absen, pastikan kamu di {cls.room}</p>
+        {/if}
       {:else}
         <p class="rounded-[var(--radius-card)] bg-raised p-4 text-sm text-ink-2">{closedMessage[cls.window]}</p>
       {/if}
@@ -100,6 +104,7 @@
 
     {#if error}
       <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+      {#if cls.needs_location}<p class="-mt-3 text-[13px] text-ink-2">Sudah di kelas tapi lokasi tetap gagal? Minta guru mapel mencatat kehadiranmu, guru bisa mengoreksi status</p>{/if}
     {/if}
 
     {#if !attended}

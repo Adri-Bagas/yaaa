@@ -26,7 +26,8 @@ export type AdminStudent = {
 };
 export type AdminTeacher = { id: number; name: string; employee_number: string; email: string | null; user_id: number | null; lessons: number; homeroom_of: string[] };
 export type Subject = { id: number; name: string; grade_level: number };
-export type Room = { id: number; name: string; venue: string | null };
+// latitude/longitude null = check-in does not verify location in this room
+export type Room = { id: number; name: string; venue: string | null; latitude: number | null; longitude: number | null; radius: number | null };
 export type AdminSchedule = {
   id: number;
   study_group_id: number;
