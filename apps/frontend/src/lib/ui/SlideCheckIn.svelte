@@ -49,7 +49,7 @@
 <div>
   <div bind:this={track} class="relative h-[60px] overflow-hidden rounded-full border border-rule bg-sunken">
     <span class="absolute inset-y-0 left-0 rounded-full bg-present-soft" style="width: {offset + KNOB + 8}px"></span>
-    <p class="absolute inset-0 flex items-center justify-center pl-12 text-[15px] font-semibold text-ink-2">
+    <p aria-live="polite" class="absolute inset-0 flex items-center justify-center pl-12 text-[15px] font-semibold text-ink-2">
       {submitting ? "Mencatat…" : label}
     </p>
     <button

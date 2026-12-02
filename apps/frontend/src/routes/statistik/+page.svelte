@@ -88,6 +88,12 @@
     <a href="/statistik/semester" class="flex h-12 items-center justify-between rounded-[var(--radius-control)] border border-rule bg-raised px-4 font-semibold transition-colors hover:bg-sunken">
       Bandingkan dengan semester lalu <Icon name="next" size={18} class="text-ink-3" />
     </a>
+    <a href="/pengajuan" class="-mt-6 flex h-12 items-center justify-between rounded-[var(--radius-control)] border border-rule bg-raised px-4 font-semibold transition-colors hover:bg-sunken">
+      Pengajuan izin dan sakit <Icon name="next" size={18} class="text-ink-3" />
+    </a>
+    <a href="/riwayat" class="-mt-6 flex h-12 items-center justify-between rounded-[var(--radius-control)] border border-rule bg-raised px-4 font-semibold transition-colors hover:bg-sunken">
+      Riwayat presensi <Icon name="next" size={18} class="text-ink-3" />
+    </a>
   {/if}
 </main>
 

@@ -10,7 +10,7 @@
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
   let kind = $state<"excused" | "sick">(page.url.searchParams.get("jenis") === "sakit" ? "sick" : "excused");
-  let startDate = $state(today);
+  let startDate = $state(page.url.searchParams.get("tanggal") ?? today);
   let endDate = $state("");
   let reason = $state("");
   let file = $state<File | null>(null);
@@ -87,6 +87,7 @@
           <span class="text-sm font-semibold">Sampai <span class="font-normal text-ink-3">(opsional)</span></span>
           <input type="date" bind:value={endDate} min={startDate} class={field} />
         </label>
+        <span class="col-span-2 -mt-1 text-[13px] text-ink-3">Berlaku untuk semua pelajaranmu di tanggal ini</span>
       </div>
 
       <label class="flex flex-col gap-1.5">

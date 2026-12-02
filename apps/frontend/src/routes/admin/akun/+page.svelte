@@ -60,6 +60,7 @@
   }
 
   async function toggle(a: Account) {
+    if (a.is_active && !confirm(`Nonaktifkan akun ${a.name}? Akun ini tidak bisa masuk sampai diaktifkan lagi.`)) return;
     busy = true;
     rowError = "";
     try {

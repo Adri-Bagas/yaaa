@@ -47,7 +47,7 @@
     options={[
       { value: "all", label: "Semua" },
       { value: "present", label: "Hadir" },
-      { value: "leave", label: "Izin" },
+      { value: "leave", label: "Izin/sakit" },
       { value: "absent", label: "Alpa" },
     ]}
     bind:value={filter}
@@ -72,9 +72,16 @@
             <li class="grid h-16 grid-cols-[68px_1fr_auto] items-center border-b border-rule">
               <span class="pl-5 leading-tight"><span class="block text-lg font-bold">{new Date(a.attendance_date).getDate()}</span><span class="text-[13px] text-ink-3">{weekday(a.attendance_date)}</span></span>
               <span class="truncate border-l border-rule pl-3 font-semibold">{a.subject ?? "Mata pelajaran"}</span>
-              <span class="mr-5 inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] font-semibold {STATUS_TONE[a.status]}">
-                <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
-              </span>
+              {#if a.status === "absent"}
+                <a href="/izin?tanggal={a.attendance_date.slice(0, 10)}" aria-label="{STATUS_LABEL[a.status]}, ajukan izin untuk tanggal ini" class="mr-5 inline-flex h-11 items-center gap-1.5 text-[13px] font-semibold">
+                  <span class="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 {STATUS_TONE[a.status]}"><StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}</span>
+                  <span class="text-action underline-offset-4 hover:underline">Ajukan izin</span>
+                </a>
+              {:else}
+                <span class="mr-5 inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] font-semibold {STATUS_TONE[a.status]}">
+                  <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
+                </span>
+              {/if}
             </li>
           {/each}
         </ul>

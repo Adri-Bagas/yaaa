@@ -7,7 +7,7 @@
   }: { label: string; options: { value: T; label: string }[]; value: T } = $props();
 </script>
 
-<fieldset class="flex min-w-0 gap-1 overflow-x-auto rounded-[var(--radius-control)] bg-sunken p-1">
+<fieldset class="flex min-w-0 flex-wrap gap-1 rounded-[var(--radius-control)] bg-sunken p-1">
   <legend class="sr-only">{label}</legend>
   {#each options as option (option.value)}
     <label

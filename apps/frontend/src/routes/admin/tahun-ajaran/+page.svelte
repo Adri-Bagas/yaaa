@@ -36,6 +36,7 @@
   }
 
   async function activate(y: AcademicYear) {
+    if (!confirm(`Jadikan tahun ajaran ${y.year} aktif? Semua guru dan siswa langsung melihat jadwal tahun ajaran ini.`)) return;
     busyId = y.id;
     error = "";
     try {

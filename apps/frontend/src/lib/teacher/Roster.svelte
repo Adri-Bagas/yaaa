@@ -164,7 +164,7 @@
         { value: "none", label: "Belum" },
         { value: "present", label: "Hadir" },
         { value: "late", label: "Terlambat" },
-        { value: "leave", label: "Izin" },
+        { value: "leave", label: "Izin/sakit" },
         { value: "absent", label: "Alpa" },
       ]}
       bind:value={filter}

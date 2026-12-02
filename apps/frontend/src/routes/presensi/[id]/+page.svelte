@@ -113,6 +113,7 @@
     {/if}
   {:else if error}
     <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+    <a href="/beranda" class="flex h-12 items-center justify-center rounded-[var(--radius-control)] border border-rule bg-raised font-semibold transition-colors hover:bg-sunken">Kembali ke jadwal hari ini</a>
   {:else}
     <p class="text-sm text-ink-2">Memuat pelajaran…</p>
   {/if}

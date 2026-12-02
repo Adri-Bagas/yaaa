@@ -40,6 +40,7 @@
       <a href="/izin" class="mt-3 inline-flex h-12 items-center rounded-[var(--radius-control)] px-4 text-sm font-semibold text-action hover:bg-sunken">Ajukan izin atau sakit</a>
     </div>
   {:else}
+    <a href="/izin" class="mx-5 mt-4 flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Ajukan izin atau sakit</a>
     <ul class="mt-4 border-t border-rule">
       {#each list as r (r.id)}
         <li class="grid grid-cols-[68px_1fr] border-b border-rule">

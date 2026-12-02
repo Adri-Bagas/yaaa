@@ -4,6 +4,7 @@
   import { handleError, requireLogin } from "$lib/auth";
   import BottomNav from "$lib/BottomNav.svelte";
   import { clock, hhmm, longDate, minutesNow, minutesOf, subjectTone } from "$lib/time";
+  import Icon from "$lib/ui/Icon.svelte";
   import SlideCheckIn from "$lib/ui/SlideCheckIn.svelte";
   import StatusMark from "$lib/ui/StatusMark.svelte";
   import WindowStrip from "$lib/ui/WindowStrip.svelte";
@@ -122,7 +123,7 @@
               <p class="mt-1 flex items-center gap-2 text-sm text-ink-2">
                 {#if a}
                   <span class="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] font-semibold {STATUS_TONE[a.status]}">
-                    <StatusMark status={a.status} size={10} />{a.status === "absent" ? "Tidak hadir" : STATUS_LABEL[a.status]}
+                    <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
                   </span>
                   {c.room}{a.check_in_time ? ` · ${clock(new Date(a.check_in_time))}` : ""}
                 {:else}
@@ -146,6 +147,12 @@
         </li>
       {/each}
     </ol>
+    {#if classes.some((c) => !c.attendance)}
+      <a href="/izin" class="mx-5 mt-4 flex h-12 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-rule bg-raised px-4 text-sm font-semibold transition-colors hover:bg-sunken">
+        <span class="flex items-center gap-2"><Icon name="plus" size={18} class="shrink-0 text-ink-3" />Tidak bisa sekolah hari ini? Ajukan izin atau sakit</span>
+        <Icon name="next" size={18} class="shrink-0 text-ink-3" />
+      </a>
+    {/if}
   {/if}
 </main>
 
