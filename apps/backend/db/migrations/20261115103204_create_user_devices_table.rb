@@ -4,6 +4,7 @@ Sequel.migration do
       primary_key :id
       foreign_key :user_id, :users, on_delete: :set_null, unique: true
 
+      String :uid, null: false, unique: true
       String :device_name, null: false
       String :public_key, null: false, unique: true
       DateTime :last_used_at

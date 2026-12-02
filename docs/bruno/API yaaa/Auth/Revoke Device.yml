@@ -1,0 +1,27 @@
+info:
+  name: Revoke Device
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{app_url}}/auth/devices"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setEnvVar("token", "");
+          console.log("Device revoked. The JWT is now invalid.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,32 @@
+info:
+  name: Update Me
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{app_url}}/users/me"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{update_me_name}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 403) {
+          console.log("Only admins can change email, roles, or active state.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

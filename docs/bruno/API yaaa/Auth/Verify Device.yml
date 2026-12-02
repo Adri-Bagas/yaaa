@@ -1,0 +1,44 @@
+info:
+  name: Verify Device
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{app_url}}/auth/verify"
+  body:
+    type: json
+    data: |-
+      {
+        "device_id": "{{device_id}}",
+        "timestamp": {{verify_timestamp}},
+        "signature": "{{verify_signature}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getEnvVar("nonce")) {
+          throw new Error("nonce is empty. Run Login with a bound device first.");
+        }
+        if (!bru.getEnvVar("verify_timestamp")) {
+          throw new Error("verify_timestamp is empty. Run: node scripts/device-flow.mjs sign <nonce>");
+        }
+        if (!bru.getEnvVar("verify_signature")) {
+          throw new Error("verify_signature is empty. Run: node scripts/device-flow.mjs sign <nonce>");
+        }
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setEnvVar("token", res.body.token);
+          console.log("JWT captured as token.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
