@@ -36,8 +36,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # bundler local config
 .bundle
 
-# uploaded proof files
-apps/backend/storage
+# backend lives outside this repo (see docs/backend-guide.md); keep a local copy untracked
+apps/backend/
 
 # impeccable decision server state
 .impeccable/questions
