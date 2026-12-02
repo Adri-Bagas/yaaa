@@ -1,9 +1,13 @@
+require 'bundler/setup'
 require 'dotenv'
+require 'fileutils'
 Dotenv.load('.env') if ENV['RACK_ENV'] != 'production'
 
+Bundler.require
 require_relative 'config/database'
 
 MIGRATIONS_DIR = 'db/migrations'.freeze
+SEEDERS_DIR    = 'db/seeders'.freeze
 
 namespace :db do
   desc 'Run database migrations'
@@ -22,7 +26,7 @@ namespace :db do
       Sequel::Migrator.run(DB, MIGRATIONS_DIR, target: target)
       puts "Rolled back #{applied.last}."
     else
-      puts "Nothing to rollback."
+      puts 'Nothing to rollback.'
     end
   end
 
@@ -34,7 +38,7 @@ namespace :db do
     puts 'Database migrated from scratch.'
   end
 
-  desc 'generates a migration file with a timestamp and name'
+  desc 'Generates a migration file with a timestamp and name'
   task :make_migration, :name do |_, args|
     args.with_defaults(name: 'migration')
 
@@ -55,9 +59,8 @@ namespace :db do
 
     File.open(File.join(MIGRATIONS_DIR, file_name), 'w') do |file|
       if splited[0] == 'create' && splited[splited.size - 1] == 'table'
-
         Sequel.extension :inflector
-        table = splited[1...-1].join('_').pluralize   # "user" => "users", "status" => "statuses"
+        table = splited[1...-1].join('_').pluralize
         create_migration_template = <<~MIGRATION
           Sequel.migration do
             change do
@@ -71,5 +74,50 @@ namespace :db do
         file.write(migration_template)
       end
     end
+  end
+
+  desc 'Seed database'
+  task :seed do
+    Dir[File.join(__dir__, 'app/models/*.rb')].sort.each { |f| require f }
+
+    base_file = File.join(__dir__, SEEDERS_DIR, 'base_seeder.rb')
+    abort "Missing #{base_file}" unless File.exist?(base_file)
+    require base_file
+
+    seeder_files = Dir[File.join(__dir__, SEEDERS_DIR, '*_seeder.rb')]
+                   .reject { |f| f == base_file }
+                   .sort
+
+    DB.transaction do
+      seeder_files.each do |file|
+        require file
+        class_name = File.basename(file, '.rb').split('_').map(&:capitalize).join
+        Object.const_get(class_name).run
+      end
+    end
+
+    puts 'Database seeded successfully.'
+  end
+
+  desc 'Generate seeder file (e.g. rake db:make_seeder[user])'
+  task :make_seeder, :name do |_, args|
+    args.with_defaults(name: 'sample')
+
+    base_name  = args.name.sub(/_seeder\z/, '')
+    file_name  = "#{base_name}_seeder.rb"
+    class_name = "#{base_name.split('_').map(&:capitalize).join}Seeder"
+
+    FileUtils.mkdir_p(SEEDERS_DIR)
+    target = File.join(SEEDERS_DIR, file_name)
+    abort "#{target} already exists." if File.exist?(target)
+
+    File.write(target, <<~RUBY)
+      class #{class_name} < BaseSeeder
+        def seed
+        end
+      end
+    RUBY
+
+    puts "Created #{target}"
   end
 end

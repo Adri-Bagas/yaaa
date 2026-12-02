@@ -114,7 +114,9 @@ declare module '$env/static/private' {
 	export const UID: string;
 	export const ZED_TERM: string;
 	export const COMPOSER_HOME: string;
+	export const GIO_LAUNCHED_DESKTOP_FILE_PID: string;
 	export const npm_node_execpath: string;
+	export const GIO_LAUNCHED_DESKTOP_FILE: string;
 	export const TERM_PROGRAM: string;
 	export const NODE_ENV: string;
 }
@@ -279,7 +281,9 @@ declare module '$env/dynamic/private' {
 		UID: string;
 		ZED_TERM: string;
 		COMPOSER_HOME: string;
+		GIO_LAUNCHED_DESKTOP_FILE_PID: string;
 		npm_node_execpath: string;
+		GIO_LAUNCHED_DESKTOP_FILE: string;
 		TERM_PROGRAM: string;
 		NODE_ENV: string;
 		[key: `PUBLIC_${string}`]: undefined;

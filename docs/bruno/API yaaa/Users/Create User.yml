@@ -1,0 +1,39 @@
+info:
+  name: Create User
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{app_url}}/users"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{new_user_name}}",
+        "email": "{{new_user_email}}",
+        "password": "{{new_user_password}}",
+        "roles": ["{{new_user_role}}"]
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setEnvVar("user_id", String(res.body.user.id));
+          console.log("Created user id " + res.body.user.id + " and captured user_id.");
+        }
+        if (res.status === 403) {
+          console.log("This request needs an admin JWT.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

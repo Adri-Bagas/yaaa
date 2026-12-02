@@ -1,0 +1,35 @@
+info:
+  name: Enroll Device
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{app_url}}/auth/devices"
+  body:
+    type: json
+    data: |-
+      {
+        "device_id": "{{device_id}}",
+        "public_key": "{{device_public_key}}",
+        "device_name": "Bruno Manual Device"
+      }
+  auth:
+    type: bearer
+    token: "{{enrollment_token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setEnvVar("token", res.body.token);
+          console.log("Device enrolled and JWT captured as token.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -72,7 +72,7 @@ apps/backend/
 │   ├── controllers/        # Request handling (AuthController, UserController)
 │   ├── models/             # Sequel models (User)
 │   ├── serializers/        # Blueprinter JSON output
-│   └── services/           # Business logic (CreateUserService)
+│   └── services/           # Business logic (Users::CreateService, Auth::*Service)
 ├── lib/
 │   └── middleware/         # Rack middleware (Authenticate)
 ├── routes/                 # Roda route classes (AuthRoutes, UserRoutes)

@@ -1,21 +1,23 @@
-# Middleware for authenticating requests
-class Authenticate
-  def initialize(app, role: nil)
-    @app = app
-    @role = role
-  end
-
-  def call(env)
-    token = env['HTTP_AUTHORIZATION']&.split(' ')&.last
-
-    if token.nil? || token != ENV.fetch('API_SECRET_TOKEN', 'dev_token')
-      return [
-        401,
-        { 'content-type' => 'application/json' },
-        [{ error: 'Unauthorized: Missing or invalid token' }.to_json]
-      ]
+module Middleware
+  # Middleware to help authentication
+  class Authenticate
+    def initialize(app)
+      @app = app
     end
 
-    @app.call(env)
+    def call(env)
+      header = env['HTTP_AUTHORIZATION'].to_s
+      if header.start_with?('Bearer ')
+        token   = header.delete_prefix('Bearer ').strip
+        session = Helpers::JwtHelper.authenticate(token)
+
+        if session
+          env['auth.user']   = session[:user]
+          env['auth.device'] = session[:device]
+        end
+      end
+
+      @app.call(env)
+    end
   end
 end
