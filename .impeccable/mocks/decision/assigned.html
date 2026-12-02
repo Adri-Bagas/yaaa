@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#F6F7F4;color:#17201C;font-variant-numeric:tabular-nums}
+.band{background:#1F4D3F;color:#F2F5EF;padding:52px 20px 18px}
+.band .row{display:flex;justify-content:space-between;align-items:baseline}
+.band h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.band small{font-size:13px;color:#DCE8E0}
+.band .now{margin-top:14px;display:flex;gap:8px;font-size:13px;color:#DCE8E0}
+.band .now b{color:#fff;font-weight:700}
+.day{padding:6px 0 0}
+.slot{display:grid;grid-template-columns:62px 1fr;border-bottom:1px solid #DDE2DA}
+.time{padding:14px 0 0 20px;font-size:13px;font-weight:700}
+.time span{display:block;font-weight:500;color:#5B665F;font-size:12px}
+.lesson{padding:12px 20px 12px 12px;border-left:1px solid #DDE2DA}
+.tag{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.lesson h3{font-size:15px;font-weight:700;display:inline}
+.lesson p{font-size:12.5px;color:#4F5A53;margin-top:3px}
+.open{background:#fff;padding:14px 20px 16px 12px}
+.state{font-size:12px;font-weight:700;color:#1F8A4C;margin-top:6px}
+.strip{position:relative;height:14px;margin:12px 0 4px;display:flex;border:1px solid #C9D0C6;border-radius:3px;overflow:hidden}
+.strip i{display:block;height:100%}
+.ok{background:#1F8A4C;flex:10}
+.late{flex:15;background:repeating-linear-gradient(135deg,#E9A23B 0 4px,#FFF3DD 4px 8px)}
+.shut{flex:30;background:repeating-linear-gradient(90deg,#C9D0C6 0 2px,transparent 2px 6px)}
+.late2{flex:10;background:repeating-linear-gradient(135deg,#E9A23B 0 4px,#FFF3DD 4px 8px)}
+.needle{position:absolute;left:14%;top:-4px;bottom:-4px;width:2px;background:#D7262E}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:#5B665F}
+.slide{margin-top:14px;height:56px;border-radius:28px;background:#E6EEE9;border:1px solid #BFD3C8;position:relative;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#1F4D3F}
+.knob{position:absolute;left:4px;top:4px;width:46px;height:46px;border-radius:23px;background:#1F4D3F}
+.done .lesson h3{color:#4F5A53}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;margin-left:6px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:72px;background:#fff;border-top:1px solid #DDE2DA;display:flex}
+.nav div{flex:1;text-align:center;padding-top:14px;font-size:11px;font-weight:600;color:#5B665F}
+.nav .on{color:#1F4D3F}
+.nav .on:before{content:"";display:block;width:24px;height:3px;background:#1F4D3F;margin:-14px auto 12px;border-radius:0 0 2px 2px}
+</style></head><body>
+<div class="band">
+  <div class="row"><h1>Selasa, 24 Nov</h1><small>Kelas 7A</small></div>
+  <div class="now">Sekarang <b>06.52</b> · Jam ke-1 dimulai 8 menit lagi</div>
+</div>
+<div class="day">
+  <div class="slot"><div class="time">07.00<span>07.40</span></div>
+    <div class="open">
+      <span class="tag" style="background:#5E8FC9"></span><h3>Matematika</h3>
+      <p>Bu Sari · Ruang 7A</p>
+      <div class="state">Absen buka · tepat waktu sampai 07.00</div>
+      <div class="strip"><i class="ok"></i><i class="late"></i><i class="shut"></i><i class="late2"></i><span class="needle"></span></div>
+      <div class="ticks"><span>06.50</span><span>07.00</span><span>07.15</span><span>07.40</span><span>07.50</span></div>
+      <div class="slide"><span class="knob"></span>Geser untuk absen</div>
+    </div></div>
+  <div class="slot"><div class="time">07.40<span>08.20</span></div><div class="lesson"><span class="tag" style="background:#E9B949"></span><h3>Bahasa Indonesia</h3><p>Pak Budi · Ruang 7A · absen buka 07.30</p></div></div>
+  <div class="slot"><div class="time">08.20<span>09.00</span></div><div class="lesson"><span class="tag" style="background:#7BAE7F"></span><h3>IPA</h3><p>Bu Rina · Lab IPA</p></div></div>
+  <div class="slot"><div class="time">09.00<span>09.20</span></div><div class="lesson"><p style="margin:0">Istirahat</p></div></div>
+  <div class="slot"><div class="time">09.20<span>10.00</span></div><div class="lesson"><span class="tag" style="background:#D9746A"></span><h3>PJOK</h3><p>Pak Dedi · Lapangan</p></div></div>
+</div>
+<div class="nav"><div class="on">Hari ini</div><div>Jadwal</div><div>Rekap</div><div>Saya</div></div>
+</body></html>

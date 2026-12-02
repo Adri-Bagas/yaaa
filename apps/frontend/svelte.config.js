@@ -12,6 +12,8 @@ const config = {
     adapter: adapter({
       fallback: "index.html",
     }),
+    // Registered in routes/+layout.svelte, only in the browser build (not inside Tauri)
+    serviceWorker: { register: false },
   },
 };
 

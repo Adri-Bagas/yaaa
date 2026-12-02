@@ -33,3 +33,18 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# bundler local config
+.bundle
+
+# uploaded proof files
+apps/backend/storage
+
+# impeccable decision server state
+.impeccable/questions
+.impeccable/hook.cache.json
+.impeccable/review
+
+# SvelteKit generated output
+.svelte-kit
+build

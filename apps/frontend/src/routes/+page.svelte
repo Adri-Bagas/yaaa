@@ -1,20 +1,21 @@
 <script lang="ts">
-//   import { invoke } from "@tauri-apps/api/core";
-//
-//   let name = $state("");
-//   let greetMsg = $state("");
-//
-//   async function greet(event: Event) {
-//     event.preventDefault();
-//     // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-//     greetMsg = await invoke("greet", { name });
-//   }
+  import { goto } from "$app/navigation";
+  import { session } from "$lib/api";
+  import { onboarded } from "$lib/onboarding";
+  import { homeFor } from "$lib/roles";
+
+  // Brief splash, then on to the right screen
+  $effect(() => {
+    const timer = setTimeout(() => {
+      goto(session.token ? homeFor(session.user?.roles) : onboarded() ? "/login" : "/mulai", { replaceState: true });
+    }, 900);
+    return () => clearTimeout(timer);
+  });
 </script>
 
-<main class="container">
-  <h1 class="text-2xl font-bold text-blue-600">Welcome to Tauri + Svelte</h1>
+<svelte:head><title>HadirKu</title></svelte:head>
 
-  <!-- <input type="text" bind:value={name} />
-  <button onclick={greet}>Greet</button>
-  <p>{greetMsg}</p> -->
+<main class="flex min-h-dvh flex-col items-center justify-center bg-band px-6 text-band-ink">
+  <h1 class="text-[40px] leading-none font-bold tracking-tight">HadirKu</h1>
+  <p class="mt-3 text-[15px] text-band-ink-2">Presensi per jam pelajaran</p>
 </main>

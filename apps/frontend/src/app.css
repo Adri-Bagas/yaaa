@@ -1,1 +1,136 @@
 @import "tailwindcss";
+
+/* Self-hosted so the Tauri app works offline. Lexend was designed for reading proficiency, which suits primary pupils and busy teachers alike. */
+@font-face {
+  font-family: "Lexend";
+  src: url("/fonts/lexend-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* Papan Jadwal Pelajaran: chalkboard green shell, chalk-white ground, status shown by shape and colour */
+@theme {
+  --font-sans: "Lexend", system-ui, sans-serif;
+
+  --color-ground: #f2f5f4;
+  --color-raised: #ffffff;
+  --color-sunken: #e9ece6;
+  --color-rule: #d9ded7;
+  --color-ink: #17201c;
+  --color-ink-2: #4b5650;
+  --color-ink-3: #5f6a64;
+
+  --color-band: #1f4d3f;
+  --color-band-ink: #f2f5ef;
+  --color-band-ink-2: #c4d6cb;
+  --color-action: #1f4d3f;
+  --color-action-ink: #ffffff;
+  --color-action-hover: #163a2f;
+  --color-now: #c8222a;
+
+  --color-present: #1f8a4c;
+  --color-present-ink: #17683a;
+  --color-present-soft: #e2f0e6;
+  --color-late: #e19a32;
+  --color-late-ink: #8a4b00;
+  --color-late-soft: #fbebd2;
+  --color-leave: #3e64a8;
+  --color-leave-ink: #2d4f86;
+  --color-leave-soft: #e3eaf5;
+  --color-absent: #c0392b;
+  --color-absent-ink: #a3201a;
+  --color-absent-soft: #f9e3e0;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-ground: #111815;
+  --color-raised: #19221e;
+  --color-sunken: #0c120f;
+  --color-rule: #2b3631;
+  --color-ink: #e7ede9;
+  --color-ink-2: #a8b4ad;
+  --color-ink-3: #94a099;
+
+  --color-band: #173a2f;
+  --color-band-ink: #e7ede9;
+  --color-band-ink-2: #b4c9bc;
+  --color-action: #8dcbad;
+  --color-action-ink: #0f1a15;
+  --color-action-hover: #a6d8bf;
+  --color-now: #ff6b6b;
+
+  --color-present-ink: #8fd3a8;
+  --color-present-soft: #183526;
+  --color-late-ink: #f1be73;
+  --color-late-soft: #3a2a12;
+  --color-leave-ink: #a9c1ea;
+  --color-leave-soft: #1d2a40;
+  --color-absent-ink: #f2a29b;
+  --color-absent-soft: #3d1d1a;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--color-action);
+    overscroll-behavior-y: contain;
+  }
+
+  p,
+  h1,
+  h2 {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-present-soft);
+    color: var(--color-ink);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  label[for],
+  label:has(input),
+  [role="button"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
+
+/* Hatch for "late", dots for "closed": the same marks the strip, chips and legends use */
+@utility hatch-late {
+  background: repeating-linear-gradient(135deg, var(--color-late) 0 3px, var(--color-late-soft) 3px 7px);
+}
+
+@utility dots-closed {
+  background: radial-gradient(circle, var(--color-ink-3) 1px, transparent 1.5px) 0 50% / 6px 6px repeat-x;
+}
