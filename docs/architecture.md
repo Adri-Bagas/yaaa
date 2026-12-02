@@ -6,7 +6,7 @@
 yaaa/
 ├── apps/
 │   ├── frontend/          Tauri + SvelteKit app (students, teachers, wali kelas, TU)
-│   └── backend/           Ruby API starter (auth, users), see docs/backend-guide.md
+│   └── backend/           Ruby API for device-bound auth, users and roles
 ├── docs/
 │   ├── backend-guide.md   What the API must do and how to build it
 │   ├── openapi.yaml       The API contract the frontend uses

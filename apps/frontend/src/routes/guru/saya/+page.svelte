@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, session, type Me } from "$lib/api";
+  import { getMe, session, type Me } from "$lib/api";
   import { handleError, logout } from "$lib/auth";
   import { requireRole } from "$lib/roles";
   import { teacherNav } from "$lib/teacher/nav";
@@ -26,7 +26,7 @@
 
   $effect(() => {
     if (!requireRole("teacher")) return;
-    api<Me>("/users/me")
+    getMe()
       .then((m) => {
         me = m;
         // Keep the stored roles fresh: a teacher may have become wali kelas since they logged in

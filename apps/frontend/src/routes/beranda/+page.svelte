@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, type Attendance, type ClassSummary, type Me, type TodayClass } from "$lib/api";
+  import { api, getMe, type Attendance, type ClassSummary, type Me, type TodayClass } from "$lib/api";
   import { STATUS_LABEL, STATUS_TONE, WINDOW_LABEL, summary } from "$lib/attendance";
   import { handleError, requireLogin } from "$lib/auth";
   import { checkInBody } from "$lib/location";
@@ -54,7 +54,7 @@
       api<TodayClass[]>("/schedules/today"),
       api<Attendance[]>("/attendances"),
       api<ClassSummary[]>("/schedules"),
-      api<Me>("/users/me"),
+      getMe(),
     ])
       .then(([today, all, weekly, profile]) => {
         classes = today;

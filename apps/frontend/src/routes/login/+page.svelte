@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { api, ApiError, session, type User } from "$lib/api";
+  import { ApiError, getMe, session } from "$lib/api";
+  import { DeviceLoginError, loginDevice } from "$lib/device-login";
   import PageHeader from "$lib/PageHeader.svelte";
   import { finishOnboarding } from "$lib/onboarding";
   import { homeFor } from "$lib/roles";
@@ -13,21 +14,25 @@
 
   async function login(event: SubmitEvent) {
     event.preventDefault();
+    if (loading) return;
     error = "";
     loading = true;
     try {
-      const res = await api<{ token: string; user: User }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      session.save(res.token, res.user);
+      const { token } = await loginDevice(email, password);
+      const user = await getMe(token);
+      session.save(token, user);
       finishOnboarding();
-      goto(homeFor(res.user.roles), { replaceState: true });
+      goto(homeFor(user.roles), { replaceState: true });
     } catch (e) {
-      error =
-        e instanceof ApiError && e.status === 401
-          ? "Email atau kata sandi salah. Periksa lagi, atau minta wali kelas mengatur ulang kata sandimu"
-          : "Tidak bisa terhubung ke server. Coba lagi sebentar lagi";
+      if (e instanceof DeviceLoginError) {
+        error = e.message;
+      } else if (e instanceof ApiError && e.message === "invalid_credentials") {
+        error = "Email atau kata sandi salah. Periksa lagi, atau minta wali kelas mengatur ulang kata sandimu";
+      } else if (e instanceof ApiError && e.status === 409) {
+        error = "Akun ini terdaftar di perangkat lain. Masuk dari perangkat itu atau minta TU mereset perangkatmu.";
+      } else {
+        error = "Belum bisa masuk. Coba lagi sebentar lagi.";
+      }
     } finally {
       loading = false;
     }

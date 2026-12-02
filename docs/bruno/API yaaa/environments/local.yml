@@ -1,0 +1,71 @@
+name: local
+variables:
+  - name: app_url
+    value: http://127.0.0.1:3000/api
+    description: Base URL of the yaaa API (no trailing slash)
+  - name: token
+    value: ""
+    description: JWT captured after Enroll Device or Verify Device
+  - name: enrollment_token
+    value: C4cdwSCVfwSFN9DCAnYOofHaldcxJ_bQwzzf7fKfwRw
+    description: Short-lived token captured by Login when status is enroll_required
+  - name: nonce
+    value: kzrMI1xRrzn/dR297rls+6qVzzw+TN/Xi2LOhyAjQr4=
+    description: Challenge nonce captured by Login when status is challenge_required
+  - name: device_id
+    value: manual-device-001
+    description: Client-generated device UID (must be unique per device)
+  - name: device_public_key
+    value: ""
+    description: Base64-encoded raw Ed25519 public key (32 bytes)
+  - name: verify_timestamp
+    value: ""
+    description: Unix timestamp used when signing the challenge
+  - name: verify_signature
+    value: ""
+    description: Base64 Ed25519 signature of "nonce:device_id:timestamp"
+  - name: login_email
+    value: admin@example.com
+    description: Account used by the Login request
+  - name: login_password
+    value: password123
+    description: Password used by the Login request
+  - name: user_id
+    value: "13"
+    description: Target user id (Get User, Assign Role, Revoke Role)
+  - name: new_user_name
+    value: New User
+    description: Name used by Create User
+  - name: new_user_email
+    value: new-user@example.com
+    description: Email used by Create User
+  - name: new_user_password
+    value: password123
+    description: Password used by Create User
+  - name: new_user_role
+    value: student
+    description: Role assigned by Create User
+  - name: update_me_name
+    value: Updated Me
+    description: Name used by Update Me
+  - name: update_user_name
+    value: Updated User
+    description: Name used by Update User
+  - name: update_user_email
+    value: updated-user@example.com
+    description: Email used by Update User
+  - name: update_user_role
+    value: teacher
+    description: Role used by Update User
+  - name: current_password
+    value: password123
+    description: Current password for Change Password when acting as yourself
+  - name: new_password
+    value: newpassword123
+    description: New password used by Change Password
+  - name: role_id
+    value: "9"
+    description: Target role id for Delete Role
+  - name: new_role_name
+    value: test-role
+    description: Role name used by Create Role

@@ -1,6 +1,6 @@
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 
-export type Role = "student" | "teacher" | "homeroom" | "admin";
+export type Role = "student" | "teacher" | "homeroom" | "admin" | "staff";
 export type User = { id: number; name: string; email: string; roles?: Role[] };
 export type Me = User & {
   roles: Role[];
@@ -80,7 +80,8 @@ function request(path: string, init: RequestInit) {
 async function fail(res: Response): Promise<never> {
   const body = await res.json().catch(() => ({}));
   if (res.status === 401) session.clear();
-  const error = Array.isArray(body.error) ? body.error.join(", ") : body.error;
+  const errors = body.errors ?? body.error;
+  const error = Array.isArray(errors) ? errors.join(", ") : errors;
   throw new ApiError(res.status, error ?? "Terjadi kesalahan");
 }
 
@@ -88,6 +89,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await request(path, init);
   if (!res.ok) return fail(res);
   return (await res.json().catch(() => ({}))) as T;
+}
+
+export async function getMe(token?: string): Promise<Me> {
+  const profile = await api<Me | { user: User }>("/users/me", {
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+  });
+  const user = "user" in profile ? profile.user : profile;
+  return { student: null, teacher: null, ...user, roles: user.roles ?? [] };
 }
 
 // For authorised files (proof uploads, CSV exports): the token has to travel in a header, so links cannot point at them

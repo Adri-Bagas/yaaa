@@ -1,6 +1,6 @@
 # Backend guide
 
-`apps/backend` holds the original starter backend (auth and users), unchanged. The frontend is finished, and this guide plus [`openapi.yaml`](openapi.yaml) describe the rest of the API it needs. Grow the backend in `apps/backend` with Ruby (Roda + Sequel + PostgreSQL), as planned in the root README.
+`apps/backend` provides device-bound auth, users and roles. This guide and [`openapi.yaml`](openapi.yaml) describe the rest of the API the frontend needs. The frontend enrolls or verifies an Ed25519 device and then reads `GET /users/me` to route by role. Use localhost or HTTPS for browser login. If browser data is cleared or the user moves to a new browser, an admin can reset the registered device.
 
 A working reference implementation existed before this branch. It is kept in git history, not here: `git show d90e497:apps/backend/<path>`, or browse https://github.com/HapisHanipudin/yaaa/tree/main/apps/backend. Use it to compare, or ignore it and write your own. The contract is what matters.
 
@@ -154,7 +154,7 @@ Classes worth having:
 
 Each step unlocks screens you can click through:
 
-1. Migrations, seed data, `POST /auth/login`, `GET /users/me`, CORS. This unlocks login and role routing.
+1. Run migrations and seed data, then verify device enrollment, challenge login and role routing.
 2. `AttendanceWindow` with tests, then `GET /schedules/today` and `POST /attendances`. This unlocks Beranda and check-in.
 3. `GET /schedules`, `/schedules/:id` and `/attendances`. This unlocks Kelas, Riwayat and Statistik.
 4. `/attendance-requests`. This unlocks Izin and Pengajuanmu.

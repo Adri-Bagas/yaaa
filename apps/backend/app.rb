@@ -6,23 +6,36 @@ class App < Roda
   plugin :halt
 
   route do |r|
+    r.get ['', true] do
+      {
+        status: 'ok',
+        message: 'Welcome to yaaa api'
+      }
+    end
     r.on 'api' do
+      r.get ['', true] do
+        {
+          status: 'ok',
+          message: 'Welcome to yaaa api'
+        }
+      end
       # Health check
       r.get 'health' do
         { status: 'healthy', timestamp: Time.now.to_i }
       end
 
-      # Public routes scope
+      # auth routes
       r.on 'auth' do
-        r.run AuthRoutes.freeze.app
+        r.run AuthRoutes
       end
 
-      # Protected routes scope (wrapped with Authenticate middleware)
+      # user routes
       r.on 'users' do
-        r.run Rack::Builder.new {
-          use Authenticate
-          run UserRoutes.freeze.app
-        }
+        r.run UserRoutes
+      end
+
+      r.on 'roles' do
+        r.run RoleRoutes
       end
     end
   end

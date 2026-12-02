@@ -11,8 +11,7 @@ info:
     - Dates are `YYYY-MM-DD`. Times of day are `HH:MM` (24h). Timestamps are ISO 8601 with the
       server's own offset, for example `2026-11-24T07:32:10+07:00`. The frontend uses the
       server's `now` as the clock, so never send UTC without the offset.
-    - Errors are `{ "error": "message" }` or `{ "error": ["message", ...] }`. Messages are shown to
-      users as they are, so write them in Bahasa Indonesia.
+    - Errors can use `error` or `errors` with a string or an array of strings.
     - 401 makes the app log out. 403 means "logged in, but not allowed".
 servers:
   - url: http://localhost:3000/api
@@ -47,8 +46,7 @@ paths:
     post:
       tags: [auth]
       security: []
-      summary: Log in with email and password
-      description: Email is matched case-insensitively. Inactive or deleted accounts cannot log in. Updates `last_login_at`.
+      summary: Start device-bound login with email and password
       requestBody:
         required: true
         content:
@@ -59,17 +57,80 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string }
+                uid: { type: string, description: ID of the previously enrolled device }
       responses:
-        "200":
-          description: Token valid for 7 days, and the user with roles (the app picks the home screen from them)
+        "202":
+          description: Enroll a new device or sign the challenge using the enrolled device
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [status, enrollment_token]
+                    properties:
+                      status: { const: enroll_required }
+                      enrollment_token: { type: string }
+                  - type: object
+                    required: [status, nonce]
+                    properties:
+                      status: { const: challenge_required }
+                      nonce: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { description: The account is bound to another device }
+
+  /auth/devices:
+    post:
+      tags: [auth]
+      summary: Enroll a device using the enrollment token as the bearer credential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, public_key]
+              properties:
+                device_id: { type: string }
+                public_key: { type: string, description: Base64 of the raw 32-byte Ed25519 public key }
+                device_name: { type: string }
+      responses:
+        "201":
+          description: Device enrolled and session token issued
           content:
             application/json:
               schema:
                 type: object
+                required: [token, device_uid]
                 properties:
                   token: { type: string }
-                  user: { $ref: "#/components/schemas/User" }
-        "401": { $ref: "#/components/responses/Error" }
+                  device_uid: { type: string }
+
+  /auth/verify:
+    post:
+      tags: [auth]
+      security: []
+      summary: Verify a challenge and issue a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, timestamp, signature]
+              properties:
+                device_id: { type: string }
+                timestamp: { type: integer, description: Unix seconds }
+                signature: { type: string, description: "Base64 Ed25519 signature of `nonce:device_id:timestamp`" }
+      responses:
+        "200":
+          description: Session token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string }
 
   /users/me:
     get:
@@ -80,7 +141,11 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Me" }
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
 
@@ -790,7 +855,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: "HS256 token from /auth/login. Payload `{ sub: user_id, exp }`."
+      description: Device-bound HS256 session token issued by enrollment or verification. Enrollment uses a separate temporary bearer token.
 
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer } }
@@ -858,13 +923,14 @@ components:
     Error:
       type: object
       properties:
-        error:
+        error: &errorMessage
           oneOf:
             - type: string
             - type: array
               items: { type: string }
+        errors: *errorMessage
 
-    Role: { type: string, enum: [student, teacher, homeroom, admin] }
+    Role: { type: string, enum: [student, teacher, homeroom, admin, staff] }
     Status: { type: string, enum: [present, late, excused, sick, absent] }
     Window:
       type: string

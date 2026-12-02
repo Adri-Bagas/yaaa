@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, session, type Me } from "$lib/api";
+  import { getMe, session, type Me } from "$lib/api";
   import { handleError, logout, requireLogin } from "$lib/auth";
   import BottomNav from "$lib/BottomNav.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -20,7 +20,7 @@
 
   $effect(() => {
     if (!requireLogin()) return;
-    api<Me>("/users/me")
+    getMe()
       .then((m) => (me = m))
       .catch((e) => handleError(e, (m) => (error = m)));
   });

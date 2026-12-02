@@ -1,0 +1,32 @@
+info:
+  name: Deactivate User
+  type: http
+  seq: 8
+
+http:
+  method: DELETE
+  url: "{{app_url}}/users/{{user_id}}"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          console.log("User deactivated and their device revoked. Run this last for the target user.");
+        }
+        if (res.status === 403) {
+          console.log("This request needs an admin JWT.");
+        }
+        if (res.status === 422) {
+          console.log("You cannot deactivate yourself or the last admin.");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
