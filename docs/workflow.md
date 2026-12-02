@@ -81,7 +81,7 @@ docker build -t yaaa-frontend --build-arg VITE_API_URL=http://localhost:3000/api
 docker run --rm -p 8080:80 yaaa-frontend
 ```
 
-**Backend.** The backend workflow was removed together with the backend. When the backend is back, add `.github/workflows/backend.yml` with two jobs:
+**Backend.** There is no backend workflow yet. When the backend grows past the starter, add `.github/workflows/backend.yml` with two jobs:
 - **test**: on pull requests and pushes that touch `apps/backend/**`, set up Ruby 3.4 and run every `test/*_test.rb`.
 - **image**: after the tests pass, build `apps/backend/Dockerfile` and push it to GHCR as `ghcr.io/<owner>/yaaa-backend`. Push only from `main` and from `v*` tags; on pull requests, build without pushing.
 

@@ -1,6 +1,6 @@
 # Backend guide
 
-This branch has no backend. The frontend is finished, and this guide plus [`openapi.yaml`](openapi.yaml) describe the API it needs. Build the backend in `apps/backend` with Ruby (Roda + Sequel + PostgreSQL), as planned in the root README.
+`apps/backend` holds the original starter backend (auth and users), unchanged. The frontend is finished, and this guide plus [`openapi.yaml`](openapi.yaml) describe the rest of the API it needs. Grow the backend in `apps/backend` with Ruby (Roda + Sequel + PostgreSQL), as planned in the root README.
 
 A working reference implementation existed before this branch. It is kept in git history, not here: `git show d90e497:apps/backend/<path>`, or browse https://github.com/HapisHanipudin/yaaa/tree/main/apps/backend. Use it to compare, or ignore it and write your own. The contract is what matters.
 
