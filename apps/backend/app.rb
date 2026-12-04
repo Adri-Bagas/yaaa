@@ -37,6 +37,11 @@ class App < Roda
       r.on 'roles' do
         r.run RoleRoutes
       end
+
+      # admin routes
+      r.on 'admin' do
+        r.run AdminRoutes
+      end
     end
   end
 end
