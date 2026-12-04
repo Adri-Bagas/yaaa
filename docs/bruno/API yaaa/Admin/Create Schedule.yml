@@ -1,0 +1,35 @@
+info:
+  name: Create Schedule
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/schedules"
+  body:
+    type: json
+    data: |-
+      {
+        "study_group_id": {{study_group_id}},
+        "subject_id": {{subject_id}},
+        "teacher_id": {{teacher_id}},
+        "room_id": {{room_id}},
+        "day_of_week": {{schedule_day}},
+        "start_time": "{{schedule_start}}",
+        "end_time": "{{schedule_end}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Add a weekly lesson. day_of_week is 1 Senin .. 7 Minggu.
+  start_time and end_time accept HH.MM or HH:MM, and end_time must be after start_time.
+  A lesson may not overlap another lesson of the same group or the same teacher on that day.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

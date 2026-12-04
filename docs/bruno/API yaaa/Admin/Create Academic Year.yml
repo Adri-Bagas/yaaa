@@ -1,0 +1,28 @@
+info:
+  name: Create Academic Year
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/academic-years"
+  body:
+    type: json
+    data: |-
+      {
+        "year": "{{academic_year}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Add an academic year (inactive). The second year must be the first plus one.
+  Use the Activate Academic Year request to make it the only active year.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

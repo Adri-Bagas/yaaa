@@ -22,7 +22,15 @@ class UserController < Controller
   def me
     authenticate!
 
-    json_response({ user: UserSerializer.render_as_hash(find_user(current_user.id)) })
+    user = User.eager(
+      :roles,
+      teacher: :homeroom_groups,
+      student: { student_enrollments: :study_group }
+    ).where(id: current_user.id).first
+    return halt_error(404, 'user_not_found') unless user
+
+    access_scope = Helpers::AccessScope.new(user)
+    json_response({ user: MeSerializer.render_as_hash(user, access_scope: access_scope) })
   end
 
   # POST /api/users

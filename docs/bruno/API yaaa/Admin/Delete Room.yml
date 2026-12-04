@@ -1,0 +1,21 @@
+info:
+  name: Delete Room
+  type: http
+  seq: 19
+
+http:
+  method: DELETE
+  url: "{{app_url}}/admin/rooms/{{room_id}}"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Delete a room (soft). Refused while a schedule uses it.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -35,7 +35,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) with the app as
 feat(frontend): Pengajuanmu list for students
 fix(backend): refuse check-in after E+10
 feat(db): attendance corrections log
-docs: backend guide and OpenAPI contract
+docs: backend guide and API requests
 ```
 
 Keep each commit to one logical change that still builds. Write commit bodies in English. Write UI copy in Bahasa Indonesia: sentence case, no exclamation marks, and short strings without a trailing period.
@@ -59,7 +59,7 @@ for f in test/*_test.rb; do ruby "$f" || exit 1; done
 
 Also:
 - Click through every screen your change touches, in light and dark, at phone width (390px) and on desktop (1440px). Make sure nothing scrolls sideways at 360px.
-- When an endpoint changes, update `docs/openapi.yaml` in the same pull request. The frontend types in `src/lib/api.ts`, `teacher.ts` and `admin.ts` must match it.
+- When an endpoint changes, update the matching request in `docs/bruno/API yaaa` in the same pull request. The frontend types in `src/lib/api.ts`, `teacher.ts` and `admin.ts` must match it.
 - When a screen changes, check it against `DESIGN.md`. A change to the system itself goes into `DESIGN.md` in the same pull request.
 
 ## Pull requests

@@ -30,6 +30,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # IntelliJ based IDEs
 .idea
 .zed
+.opencode
 
 # Finder (MacOS) folder config
 .DS_Store
@@ -48,3 +49,7 @@ apps/backend/storage
 # SvelteKit generated output
 .svelte-kit
 build
+
+# The content is only graphify inside
+AGENTS.md
+graphify-out

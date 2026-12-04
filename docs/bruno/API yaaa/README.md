@@ -16,6 +16,13 @@ Seeded accounts:
 | --- | --- | --- |
 | `admin@example.com` | `password123` | `admin` |
 | `user@example.com` | `password123` | none |
+| `guru@example.com` | `password123` | `teacher` |
+| `wali@example.com` | `password123` | `teacher` + `homeroom` |
+| `siswa@example.com` | `password123` | `student` |
+
+The school seed also creates one group (`7A`), five students, three subjects, two rooms and ten
+weekly lessons. The default ids in the local environment point at that seed: schedule `1`,
+student `1`, group `1`, teacher `1`, room `1`, academic year `1`.
 
 ## Order to run the requests
 
@@ -130,3 +137,27 @@ exist.
 
 `Assign Role` and `Revoke Role` are `DELETE` requests with a JSON body.
 `DELETE /users/:id` takes no body.
+
+## Domain endpoints
+
+The `Student`, `Teacher`, `Homeroom` and `Admin` folders cover the domain endpoints described
+in `docs/backend-guide.md`. The existing `Auth`, `Users`, `Roles` and `Life Check` requests
+already cover login, device enrollment, verification, health and `GET /users/me`.
+
+| Folder | Requests |
+| --- | --- |
+| `Student` | Today, My Schedules, Schedule Detail, Attendance History, Check In, My Requests, Submit Request |
+| `Teacher` | Today, Roster, Correct Attendance, Requests, Request Detail, Request File, Approve Request, Reject Request |
+| `Homeroom` | Groups, Recap, Recap CSV, Day Grid |
+| `Admin` | Academic years, study groups, enrollments, students, teachers, subjects, rooms, schedules and accounts |
+
+Log in with the account that matches the folder before running these: a student for `Student`,
+a teacher for `Teacher`, a wali for `Homeroom`, and an admin for `Admin`.
+
+Optional query parameters are disabled by default. Enable them in Bruno to send them; leaving
+them off uses the server default. Path and body values come from the local environment, so
+change `schedule_id`, `student_id`, `study_group_id`, `date` and the other variables to match
+your data.
+
+These routes are part of the build order in `docs/backend-guide.md`. Until a route lands, its
+request returns `404`; the collection is ready for it.

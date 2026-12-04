@@ -1,0 +1,33 @@
+info:
+  name: Create Room
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/rooms"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{room_name}}",
+        "venue": "{{room_venue}}",
+        "latitude": "{{room_latitude}}",
+        "longitude": "{{room_longitude}}",
+        "radius": "{{room_radius}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Add a room. The building (venue) is found by name or created.
+  Leave latitude and longitude empty to turn the location check off; send both or neither.
+  Radius is in metres, 10 to 1000; empty means 50.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

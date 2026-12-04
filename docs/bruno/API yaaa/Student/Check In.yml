@@ -1,0 +1,33 @@
+info:
+  name: Check In
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{app_url}}/attendances"
+  body:
+    type: json
+    data: |-
+      {
+        "schedule_id": {{schedule_id}},
+        "latitude": {{checkin_latitude}},
+        "longitude": {{checkin_longitude}},
+        "accuracy": {{checkin_accuracy}}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Check in to a lesson now. Status comes from the server clock and the attendance window.
+  Send latitude, longitude and accuracy only when the room has a location (`needs_location`).
+  The request is refused when the student is not enrolled, the lesson is not today, the window is closed,
+  a record already exists, or the position is missing, too inaccurate (above 100 m) or outside the room radius.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

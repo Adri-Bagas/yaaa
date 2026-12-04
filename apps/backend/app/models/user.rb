@@ -1,6 +1,9 @@
 class User < Sequel::Model
   plugin :timestamps
   one_to_one :device, class: :Device, conditions: { deleted_at: nil }
+  one_to_one :student
+  one_to_one :teacher
+  one_to_one :staff
   many_to_many :roles, join_table: :user_roles
   one_to_many :user_roles
 

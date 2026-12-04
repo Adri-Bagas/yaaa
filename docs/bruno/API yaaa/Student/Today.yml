@@ -1,0 +1,23 @@
+info:
+  name: Today
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{app_url}}/schedules/today"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Today's lessons for the logged-in student, ordered by start time.
+  `window` is one of upcoming, open, closed or over. `attendance` is null until the student checks in.
+  `needs_location` is true when the room requires GPS coordinates.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,43 @@
+info:
+  name: Submit Request
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{app_url}}/attendance-requests"
+  body:
+    type: multipart-form
+    data:
+      - name: kind
+        type: text
+        value: "{{request_kind}}"
+        description: excused or sick
+      - name: start_date
+        type: text
+        value: "{{date}}"
+      - name: end_date
+        type: text
+        value: "{{date}}"
+        description: Defaults to start_date; must not be before it
+      - name: reason
+        type: text
+        value: "{{request_reason}}"
+      - name: file
+        type: file
+        value: []
+        description: "Optional proof: PDF, JPG or PNG, up to 5 MB"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Submit an excused/sick request. New requests start as on_review.
+  The file is optional. Set `request_kind` to excused or sick.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

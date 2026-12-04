@@ -1,0 +1,28 @@
+info:
+  name: List Teachers
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{app_url}}/admin/teachers"
+  params:
+    - name: q
+      value: "{{q}}"
+      type: query
+      description: Case-insensitive search on name and number columns
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Teachers, with lesson count and the groups they are wali of.
+  Enable the q parameter to search by name or number.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

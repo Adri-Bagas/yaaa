@@ -1,0 +1,22 @@
+info:
+  name: My Schedules
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{app_url}}/schedules"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  The student's weekly lessons with attendance stats per lesson, ordered by day then start time.
+  `day_of_week` uses JavaScript getDay: 0 Minggu .. 6 Sabtu.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,33 @@
+info:
+  name: Update Schedule
+  type: http
+  seq: 22
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/schedules/{{schedule_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "study_group_id": {{study_group_id}},
+        "subject_id": {{subject_id}},
+        "teacher_id": {{teacher_id}},
+        "room_id": {{room_id}},
+        "day_of_week": {{schedule_day}},
+        "start_time": "{{schedule_start}}",
+        "end_time": "{{schedule_end}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a weekly lesson. The same overlap and time rules as Create Schedule apply.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,27 @@
+info:
+  name: Reject Request
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{app_url}}/teacher/requests/{{request_id}}/reject"
+  body:
+    type: json
+    data: |-
+      {
+        "reason": "{{request_reject_reason}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Reject a request with a reason. The reason is required and at most 500 characters.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

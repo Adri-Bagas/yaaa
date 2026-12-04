@@ -1,0 +1,24 @@
+info:
+  name: Approve Request
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{app_url}}/teacher/requests/{{request_id}}/approve"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Approve a request. For each lesson of the student's group on each requested date:
+  no record yet inserts excused/sick; absent is overwritten and logged as a correction;
+  present, late, excused and sick are kept.
+  Returns the closed request with `written` and `kept` counts.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

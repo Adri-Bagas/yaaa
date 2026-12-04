@@ -1,0 +1,21 @@
+info:
+  name: Activate Academic Year
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/academic-years/{{academic_year_id}}/activate"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Make this the only active year, in one transaction.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

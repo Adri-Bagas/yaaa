@@ -1,0 +1,31 @@
+info:
+  name: Update Room
+  type: http
+  seq: 18
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/rooms/{{room_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{room_name}}",
+        "venue": "{{room_venue}}",
+        "latitude": "{{room_latitude}}",
+        "longitude": "{{room_longitude}}",
+        "radius": "{{room_radius}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a room. Leave latitude and longitude empty to turn the location check off.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

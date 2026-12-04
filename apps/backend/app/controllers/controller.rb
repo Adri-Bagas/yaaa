@@ -2,7 +2,7 @@ require "json"
 
 # Base class controller
 class Controller
-  include ::Modules::Authenticable
+  include Modules::Authenticable
 
   attr_reader :request, :response, :params
 

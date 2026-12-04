@@ -1,0 +1,22 @@
+info:
+  name: Request File
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{app_url}}/teacher/requests/{{request_id}}/file"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  The proof file, streamed only to teachers who may review the request.
+  Returns application/pdf, image/jpeg or image/png.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,33 @@
+info:
+  name: List Schedules
+  type: http
+  seq: 20
+
+http:
+  method: GET
+  url: "{{app_url}}/admin/schedules"
+  params:
+    - name: study_group_id
+      value: "{{study_group_id}}"
+      type: query
+      description: Filter by group
+      disabled: true
+    - name: teacher_id
+      value: "{{teacher_id}}"
+      type: query
+      description: Filter by teacher
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Weekly lessons, by day then start time. Enable one or both filters to narrow the list.
+  Admin schedule day_of_week uses 1 Senin .. 7 Minggu.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

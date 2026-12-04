@@ -1,0 +1,33 @@
+info:
+  name: Correct Attendance
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{app_url}}/teacher/attendances"
+  body:
+    type: json
+    data: |-
+      {
+        "schedule_id": {{schedule_id}},
+        "student_id": {{student_id}},
+        "date": "{{date}}",
+        "status": "{{attendance_status}}",
+        "reason": "{{attendance_reason}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Correct one student's status for one lesson on one date. Creates the attendance when there is none.
+  Always writes one append-only correction row. `status` is present, late, excused, sick or absent.
+  `reason` is required and at most 500 characters.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

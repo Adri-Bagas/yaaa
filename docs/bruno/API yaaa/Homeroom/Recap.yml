@@ -1,0 +1,39 @@
+info:
+  name: Recap
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{app_url}}/homeroom/groups/{{study_group_id}}/recap"
+  params:
+    - name: from
+      value: "{{from}}"
+      type: query
+      description: Defaults to the semester start (1 July or 1 January)
+      disabled: true
+    - name: to
+      value: "{{to}}"
+      type: query
+      description: Defaults to today; not before from, range up to one year
+      disabled: true
+    - name: subject_id
+      value: "{{subject_id}}"
+      type: query
+      description: Limits the student and date tallies to one subject
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Attendance recap of a group by student, subject and date.
+  `percent = round((present + late) * 100 / total)`, or null when there are no records.
+  A student is under threshold when percent is not null and below 75.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

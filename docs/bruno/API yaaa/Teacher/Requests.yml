@@ -1,0 +1,29 @@
+info:
+  name: Requests
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{app_url}}/teacher/requests"
+  params:
+    - name: status
+      value: "{{request_status}}"
+      type: query
+      description: Omit for on_review (oldest first); set to closed for accepted and rejected
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Requests from students in groups the teacher teaches or is wali of.
+  Leave the status parameter off to get on_review requests, oldest first.
+  Enable it and set `request_status` to closed to get accepted and rejected requests, newest closed first.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

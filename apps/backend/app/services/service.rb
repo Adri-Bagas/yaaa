@@ -5,8 +5,8 @@ class Service
     end
   end
 
-  def self.call(*args, **kwargs, &block)
-    new(*args, **kwargs, &block).call
+  def self.call(*args, **kwargs)
+    new(*args, **kwargs).call
   end
 
   def call

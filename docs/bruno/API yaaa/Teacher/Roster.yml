@@ -1,0 +1,28 @@
+info:
+  name: Roster
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{app_url}}/teacher/schedules/{{schedule_id}}/roster"
+  params:
+    - name: date
+      value: "{{date}}"
+      type: query
+      description: "Defaults to today; must be a day the lesson runs, not in the future"
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Every enrolled student of a lesson on a date, with status and correction trail.
+  Allowed for the lesson's own teacher and the wali of its group.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

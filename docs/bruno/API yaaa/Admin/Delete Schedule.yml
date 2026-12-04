@@ -1,0 +1,21 @@
+info:
+  name: Delete Schedule
+  type: http
+  seq: 23
+
+http:
+  method: DELETE
+  url: "{{app_url}}/admin/schedules/{{schedule_id}}"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Delete a weekly lesson (soft), so its attendance history stays.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

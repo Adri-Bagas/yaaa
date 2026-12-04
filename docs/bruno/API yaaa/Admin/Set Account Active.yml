@@ -1,0 +1,28 @@
+info:
+  name: Set Account Active
+  type: http
+  seq: 27
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/accounts/{{account_id}}/active"
+  body:
+    type: json
+    data: |-
+      {
+        "is_active": {{account_is_active}}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Activate or deactivate an account. Set account_is_active to true or false.
+  An admin cannot deactivate their own account.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

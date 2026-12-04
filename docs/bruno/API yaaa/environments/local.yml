@@ -69,3 +69,141 @@ variables:
   - name: new_role_name
     value: test-role
     description: Role name used by Create Role
+  - name: date
+    value: "2026-12-03"
+    description: Date used by attendance, roster, request and homeroom requests
+  - name: from
+    value: ""
+    description: Optional recap start date (YYYY-MM-DD); defaults to the semester start
+  - name: to
+    value: ""
+    description: Optional recap end date (YYYY-MM-DD); defaults to today
+  - name: schedule_id
+    value: "1"
+    description: Target schedule (lesson) id
+  - name: student_id
+    value: "1"
+    description: Target student id
+  - name: study_group_id
+    value: "1"
+    description: Target study group (kelas) id
+  - name: academic_year_id
+    value: "1"
+    description: Target academic year id
+  - name: subject_id
+    value: "1"
+    description: Target subject (mapel) id
+  - name: teacher_id
+    value: "1"
+    description: Target teacher id
+  - name: room_id
+    value: "1"
+    description: Target room id
+  - name: enrollment_id
+    value: "1"
+    description: Target enrollment id
+  - name: request_id
+    value: "1"
+    description: Target attendance request id
+  - name: account_id
+    value: "5"
+    description: Target account (user) id for password and active changes
+  - name: attendance_status
+    value: late
+    description: Correction status (present, late, excused, sick or absent)
+  - name: attendance_reason
+    value: Koreksi dari Bruno
+    description: Correction reason shown in the audit trail
+  - name: checkin_latitude
+    value: "-6.1754"
+    description: GPS latitude sent when the room requires a location
+  - name: checkin_longitude
+    value: "106.8272"
+    description: GPS longitude sent when the room requires a location
+  - name: checkin_accuracy
+    value: "10"
+    description: GPS accuracy in metres; above 100 is refused
+  - name: request_kind
+    value: excused
+    description: Attendance request kind (excused or sick)
+  - name: request_reason
+    value: Sakit
+    description: Reason used by Submit Request
+  - name: request_reject_reason
+    value: Bukti tidak jelas
+    description: Reason used by Reject Request
+  - name: request_status
+    value: closed
+    description: Set to closed to list accepted and rejected requests
+  - name: q
+    value: ""
+    description: Optional case-insensitive search term
+  - name: academic_year
+    value: 2026/2027
+    description: Academic year value used by Create Academic Year
+  - name: study_group_name
+    value: 7A
+    description: Group name used by Create and Update Study Group
+  - name: study_group_grade
+    value: "7"
+    description: Grade level (1-12) used by Create and Update Study Group
+  - name: homeroom_teacher_id
+    value: "2"
+    description: Teacher id used as wali; set to null when there is none
+  - name: subject_name
+    value: Matematika
+    description: Subject name used by Create and Update Subject
+  - name: subject_grade
+    value: "7"
+    description: Subject grade level (1-12)
+  - name: room_name
+    value: 7A
+    description: Room name used by Create and Update Room
+  - name: room_venue
+    value: Gedung Utama
+    description: Building name used by Create and Update Room
+  - name: room_latitude
+    value: "-6.1754"
+    description: Room latitude; leave empty with longitude to turn location check off
+  - name: room_longitude
+    value: "106.8272"
+    description: Room longitude; leave empty with latitude to turn location check off
+  - name: room_radius
+    value: "50"
+    description: Room radius in metres (10-1000); empty means 50
+  - name: schedule_day
+    value: "1"
+    description: Admin schedule day_of_week (1 Senin .. 7 Minggu)
+  - name: schedule_start
+    value: "07:00"
+    description: Lesson start time (HH:MM or HH.MM)
+  - name: schedule_end
+    value: "07:40"
+    description: Lesson end time (HH:MM or HH.MM)
+  - name: account_kind
+    value: student
+    description: Account kind (student, teacher or admin)
+  - name: account_name
+    value: Siswa Bruno
+    description: Name used by Create Account
+  - name: account_email
+    value: siswa-bruno@example.com
+    description: Email used by Create Account
+  - name: account_password
+    value: password123
+    description: Password used by Create Account (at least 8 characters)
+  - name: account_local_student_id
+    value: "26999"
+    description: NIS for a new student account
+  - name: account_national_student_id
+    value: "0079999999"
+    description: NISN for a new student account
+  - name: account_cohort_year
+    value: "2026"
+    description: Angkatan for a new student account
+  - name: account_employee_number
+    value: T999
+    description: Employee number for a new teacher or admin account
+  - name: account_is_active
+    value: "true"
+    description: Set to true or false for Set Account Active

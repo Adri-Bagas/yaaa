@@ -4,21 +4,33 @@ require 'fileutils'
 Dotenv.load('.env') if ENV['RACK_ENV'] != 'production'
 
 Bundler.require
-require_relative 'config/database'
 
 MIGRATIONS_DIR = 'db/migrations'.freeze
 SEEDERS_DIR    = 'db/seeders'.freeze
 
+MODELS_DIR    = 'app/models'.freeze
+CONTROLLERS_DIR = 'app/controllers'.freeze
+SERVICES_DIR    = 'app/services'.freeze
+
+def underscore(value)
+  value.to_s.gsub(/([a-z\d])([A-Z])/, '\1_\2').tr('-', '_').downcase
+end
+
 namespace :db do
+
+  task :connect do
+    require_relative 'config/database'
+  end
+
   desc 'Run database migrations'
-  task :migrate do
+  task migrate: :connect do
     Sequel.extension :migration
     Sequel::Migrator.run(DB, MIGRATIONS_DIR)
     puts 'Database migrated successfully.'
   end
 
   desc 'Rollback last migration'
-  task :rollback do
+  task rollback: :connect do
     Sequel.extension :migration
     applied = DB.table_exists?(:schema_migrations) ? DB[:schema_migrations].order(:filename).select_map(:filename) : []
     if applied.any?
@@ -31,15 +43,34 @@ namespace :db do
   end
 
   desc 'Make a fresh migration by rollback all and then migrate from scratch'
-  task :fresh do
+  task fresh: :connect do
     Sequel.extension :migration
     Sequel::Migrator.run(DB, MIGRATIONS_DIR, target: 0)
     Sequel::Migrator.run(DB, MIGRATIONS_DIR)
     puts 'Database migrated from scratch.'
   end
 
+  desc 'Seed database'
+  task seed: :connect do
+    Dir[File.join(__dir__, 'app/models/*.rb')].sort.each { |f| require f }
+
+    entry_file = File.join(__dir__, SEEDERS_DIR, 'entry_seeder.rb')
+    abort "Missing #{entry_file}" unless File.exist?(entry_file)
+    require entry_file
+
+    DB.transaction do
+      EntrySeeder.run
+    end
+
+    puts 'Database seeded successfully.'
+  end
+
+end
+
+namespace :make do
+
   desc 'Generates a migration file with a timestamp and name'
-  task :make_migration, :name do |_, args|
+  task :migration, :name do |_, args|
     args.with_defaults(name: 'migration')
 
     splited = args.name.split('_')
@@ -74,36 +105,15 @@ namespace :db do
         file.write(migration_template)
       end
     end
+
+    puts "Created #{MIGRATIONS_DIR}/#{file_name}"
   end
 
-  desc 'Seed database'
-  task :seed do
-    Dir[File.join(__dir__, 'app/models/*.rb')].sort.each { |f| require f }
-
-    base_file = File.join(__dir__, SEEDERS_DIR, 'base_seeder.rb')
-    abort "Missing #{base_file}" unless File.exist?(base_file)
-    require base_file
-
-    seeder_files = Dir[File.join(__dir__, SEEDERS_DIR, '*_seeder.rb')]
-                   .reject { |f| f == base_file }
-                   .sort
-
-    DB.transaction do
-      seeder_files.each do |file|
-        require file
-        class_name = File.basename(file, '.rb').split('_').map(&:capitalize).join
-        Object.const_get(class_name).run
-      end
-    end
-
-    puts 'Database seeded successfully.'
-  end
-
-  desc 'Generate seeder file (e.g. rake db:make_seeder[user])'
-  task :make_seeder, :name do |_, args|
+  desc 'Generate seeder file (e.g. rake make:seeder[user])'
+  task :seeder, :name do |_, args|
     args.with_defaults(name: 'sample')
 
-    base_name  = args.name.sub(/_seeder\z/, '')
+    base_name  = underscore(args.name.sub(/_seeder\z/, ''))
     file_name  = "#{base_name}_seeder.rb"
     class_name = "#{base_name.split('_').map(&:capitalize).join}Seeder"
 
@@ -120,4 +130,57 @@ namespace :db do
 
     puts "Created #{target}"
   end
+
+  desc 'Generates a model file'
+  task :model, :name do |_, args|
+    args.with_defaults(name: 'Sample')
+
+    normalized = underscore(args.name)
+    class_name = normalized.split('_').map(&:capitalize).join
+    file_name  = "#{normalized}.rb"
+
+    FileUtils.mkdir_p(MODELS_DIR)
+    target = File.join(MODELS_DIR, file_name)
+    abort "#{target} already exists." if File.exist?(target)
+
+    File.write(target, <<~RUBY)
+      class #{class_name} < Sequel::Model
+        plugin :timestamps
+      end
+    RUBY
+
+    puts "Created #{target}"
+  end
+
+  desc 'Generates a controller file'
+  task :controller, :name do |_, args|
+    args.with_defaults(name: 'sample_controller')
+
+    base_name  = underscore(args.name.sub(/_controller\z/, ''))
+    file_name  = "#{base_name}_controller.rb"
+    class_name = "#{base_name.split('_').map(&:capitalize).join}Controller"
+
+    FileUtils.mkdir_p(CONTROLLERS_DIR)
+    target = File.join(CONTROLLERS_DIR, file_name)
+    abort "#{target} already exists." if File.exist?(target)
+
+    File.write(target, <<~RUBY)
+      class #{class_name} < Controller
+        # NOTE: The comment here (on top of a method) should describe which route is this req comming from btw
+        def index
+          json_response({ message: "this is fine..." }, status: 200)
+        end
+
+      end
+    RUBY
+
+    puts "Created #{target}"
+  end
+end
+
+require 'rake/testtask'
+
+Rake::TestTask.new(:test) do |task|
+  task.libs << 'test'
+  task.pattern = 'test/**/*_test.rb'
 end

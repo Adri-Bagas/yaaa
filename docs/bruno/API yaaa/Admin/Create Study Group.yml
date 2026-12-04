@@ -1,0 +1,31 @@
+info:
+  name: Create Study Group
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/study-groups"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{study_group_name}}",
+        "grade_level": {{study_group_grade}},
+        "homeroom_teacher_id": {{homeroom_teacher_id}},
+        "academic_year_id": {{academic_year_id}}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Add a group. The name must be unique in the academic year and grade_level is 1 to 12.
+  Set homeroom_teacher_id to null when the group has no wali.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

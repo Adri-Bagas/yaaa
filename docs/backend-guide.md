@@ -1,8 +1,6 @@
 # Backend guide
 
-`apps/backend` provides device-bound auth, users and roles. This guide and [`openapi.yaml`](openapi.yaml) describe the rest of the API the frontend needs. The frontend enrolls or verifies an Ed25519 device and then reads `GET /users/me` to route by role. Use localhost or HTTPS for browser login. If browser data is cleared or the user moves to a new browser, an admin can reset the registered device.
-
-A working reference implementation existed before this branch. It is kept in git history, not here: `git show d90e497:apps/backend/<path>`, or browse https://github.com/HapisHanipudin/yaaa/tree/main/apps/backend. Use it to compare, or ignore it and write your own. The contract is what matters.
+`apps/backend` provides device-bound auth, users and roles. This guide describes the rest of the API the frontend needs. The frontend enrolls or verifies an Ed25519 device and then reads `GET /users/me` to route by role. Use localhost or HTTPS for browser login. If browser data is cleared or the user moves to a new browser, an admin can reset the registered device.
 
 ## 1. What the backend does
 
@@ -134,7 +132,7 @@ apps/backend/
 ├── app/controllers/         Thin: parse input, ask a service, render JSON or an error
 ├── app/services/            One class per use case, each returning a result object
 ├── app/models/              Sequel::Model per table, with small query helpers
-├── app/serializers/         Turn models into the JSON shapes in openapi.yaml
+├── app/serializers/         Turn models into the JSON shapes the API returns
 ├── db/migrations/, db/seeds.rb
 └── test/                    Minitest
 ```
@@ -161,7 +159,7 @@ Each step unlocks screens you can click through:
 5. `/teacher/today`, the roster, and `PUT /teacher/attendances`. This unlocks the Guru screens.
 6. `/teacher/requests` with file, approve and reject.
 7. `/homeroom/*`.
-8. `/admin/*`.
+8. `/admin/*`. The admin CRUD handoff is split in two: [part 1](handoff/admin-crud-1-people.md) and [part 2](handoff/admin-crud-2-timetable.md).
 9. The mark-absent rake task, then the Dockerfile and CI (see [workflow.md](workflow.md)).
 
 A seed with one school is worth writing early. Include a TU account, a teacher who is also wali, a kelas with a few students, a week of lessons, and one lesson that opens a few minutes after seeding, so the live screens have something to show.

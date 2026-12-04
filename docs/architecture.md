@@ -9,7 +9,7 @@ yaaa/
 │   └── backend/           Ruby API for device-bound auth, users and roles
 ├── docs/
 │   ├── backend-guide.md   What the API must do and how to build it
-│   ├── openapi.yaml       The API contract the frontend uses
+│   ├── bruno/API yaaa/    Bruno collection for every API request
 │   ├── architecture.md    This file
 │   ├── workflow.md        Setup, branches, commits, checks, CI
 │   ├── design-directions.md   The visual directions considered and why one was picked

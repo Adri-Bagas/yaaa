@@ -1,0 +1,21 @@
+info:
+  name: Remove Enrollment
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{app_url}}/admin/enrollments/{{enrollment_id}}"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Remove a student from a group (soft delete).
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

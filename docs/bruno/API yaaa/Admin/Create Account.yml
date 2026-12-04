@@ -1,0 +1,39 @@
+info:
+  name: Create Account
+  type: http
+  seq: 25
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/accounts"
+  body:
+    type: json
+    data: |-
+      {
+        "kind": "{{account_kind}}",
+        "name": "{{account_name}}",
+        "email": "{{account_email}}",
+        "password": "{{account_password}}",
+        "local_student_id": "{{account_local_student_id}}",
+        "national_student_id": "{{account_national_student_id}}",
+        "cohort_year": "{{account_cohort_year}}",
+        "study_group_id": {{study_group_id}},
+        "employee_number": "{{account_employee_number}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Create an account with its profile row and role, in one transaction.
+  kind is student, teacher or admin. Password must be at least 8 characters.
+  For kind=student, send local_student_id, national_student_id and cohort_year.
+  study_group_id is optional and enrolls the new student right away.
+  For kind=teacher or admin, send employee_number.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,28 @@
+info:
+  name: Update Subject
+  type: http
+  seq: 14
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/subjects/{{subject_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{subject_name}}",
+        "grade_level": {{subject_grade}}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a subject.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

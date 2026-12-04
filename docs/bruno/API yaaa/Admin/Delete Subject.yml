@@ -1,0 +1,21 @@
+info:
+  name: Delete Subject
+  type: http
+  seq: 15
+
+http:
+  method: DELETE
+  url: "{{app_url}}/admin/subjects/{{subject_id}}"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Delete a subject (soft). Refused while a schedule uses it.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

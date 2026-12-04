@@ -1,0 +1,29 @@
+info:
+  name: Enroll Student
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{app_url}}/admin/enrollments"
+  body:
+    type: json
+    data: |-
+      {
+        "study_group_id": {{study_group_id}},
+        "student_id": {{student_id}}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Put a student in a group. There is one enrollment per student per academic year,
+  so enrolling again in the same year moves the student.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

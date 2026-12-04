@@ -1,0 +1,21 @@
+info:
+  name: List Subjects
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{app_url}}/admin/subjects"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Subjects (mapel), by grade then name.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
