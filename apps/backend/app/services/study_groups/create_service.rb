@@ -1,14 +1,14 @@
-module Admin
+module StudyGroups
   # Creates a study group inside an existing academic year.
-  class CreateStudyGroupService < Service
-    include StudyGroupValidation
+  class CreateService < Service
+    include Validation
 
     def initialize(
       attributes:,
       study_group_model: StudyGroup,
       academic_year_model: AcademicYear,
       teacher_model: Teacher,
-      serializer: Admin::StudyGroupSerializer
+      serializer: StudyGroupSerializer
     )
       @attributes          = attributes.is_a?(Hash) ? attributes : {}
       @study_group_model   = study_group_model

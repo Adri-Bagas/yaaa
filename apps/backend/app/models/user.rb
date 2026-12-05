@@ -1,5 +1,8 @@
 class User < Sequel::Model
   plugin :timestamps
+
+  SEARCH_COLUMNS = %i[name email].freeze
+
   one_to_one :device, class: :Device, conditions: { deleted_at: nil }
   one_to_one :student
   one_to_one :teacher

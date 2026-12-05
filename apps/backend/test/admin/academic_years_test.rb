@@ -1,11 +1,13 @@
 require 'minitest/autorun'
 require 'sequel'
 
+Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
+
+require_relative '../../app/models/academic_year'
 require_relative '../../app/services/service'
-require_relative '../../app/serializers/admin/academic_year_serializer'
-require_relative '../../app/services/admin/academic_year_label'
-require_relative '../../app/services/admin/create_academic_year_service'
-require_relative '../../app/services/admin/activate_academic_year_service'
+require_relative '../../app/serializers/academic_year_serializer'
+require_relative '../../app/services/academic_years/create_service'
+require_relative '../../app/services/academic_years/activate_service'
 
 class AcademicYearsTest < Minitest::Test
   FakeStudyGroup = Struct.new(:id, :deleted_at, keyword_init: true)
@@ -53,6 +55,10 @@ class AcademicYearsTest < Minitest::Test
       @next_id = (records.map(&:id).max || 0) + 1
     end
 
+    def normalize_label(value)
+      AcademicYear.normalize_label(value)
+    end
+
     def where(conditions)
       matched = @records.select do |record|
         conditions.all? { |key, value| record.public_send(key) == value }
@@ -95,19 +101,19 @@ class AcademicYearsTest < Minitest::Test
   end
 
   def test_label_accepts_valid_consecutive_years
-    assert Admin::AcademicYearLabel.valid?('2026/2027')
-    assert_equal '2026/2027', Admin::AcademicYearLabel.normalize(' 2026/2027 ')
+    assert AcademicYear.valid_label?('2026/2027')
+    assert_equal '2026/2027', AcademicYear.normalize_label(' 2026/2027 ')
   end
 
   def test_label_rejects_invalid_or_non_consecutive_years
     %W[2026/2026 2026/2028 2027/2026 26/27 2026/27 2026-2027 abc/def 2026/2027\n2027/2028].each do |bad|
-      refute Admin::AcademicYearLabel.valid?(bad), "Expected #{bad.inspect} to be rejected"
+      refute AcademicYear.valid_label?(bad), "Expected #{bad.inspect} to be rejected"
     end
 
-    refute Admin::AcademicYearLabel.valid?('')
-    refute Admin::AcademicYearLabel.valid?('   ')
-    refute Admin::AcademicYearLabel.valid?(nil)
-    refute Admin::AcademicYearLabel.valid?(2026)
+    refute AcademicYear.valid_label?('')
+    refute AcademicYear.valid_label?('   ')
+    refute AcademicYear.valid_label?(nil)
+    refute AcademicYear.valid_label?(2026)
   end
 
   def test_serializer_returns_expected_shape_and_active_study_group_count
@@ -122,22 +128,22 @@ class AcademicYearsTest < Minitest::Test
       ]
     )
 
-    payload = Admin::AcademicYearSerializer.render_as_hash(year)
+    payload = AcademicYearSerializer.render_as_hash(year)
     assert_equal({ id: 1, year: '2026/2027', is_active: true, study_groups: 2 }, payload)
 
-    overridden = Admin::AcademicYearSerializer.render_as_hash(year, study_group_counts: { 1 => 5 })
+    overridden = AcademicYearSerializer.render_as_hash(year, study_group_counts: { 1 => 5 })
     assert_equal({ id: 1, year: '2026/2027', is_active: true, study_groups: 5 }, overridden)
   end
 
   def test_create_service_validates_missing_and_invalid_year
     model = FakeAcademicYearModel.new
 
-    missing = Admin::CreateAcademicYearService.call(attributes: {}, model: model)
+    missing = AcademicYears::CreateService.call(attributes: {}, model: model)
     assert missing.failure?
     assert_equal 422, missing.status
     assert_equal ['year_required'], missing.errors
 
-    invalid = Admin::CreateAcademicYearService.call(attributes: { 'year' => '2026/2026' }, model: model)
+    invalid = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2026' }, model: model)
     assert invalid.failure?
     assert_equal 422, invalid.status
     assert_equal ['invalid_academic_year'], invalid.errors
@@ -147,18 +153,18 @@ class AcademicYearsTest < Minitest::Test
     existing = FakeAcademicYearRecord.new(id: 1, year: '2026/2027', is_active: true)
     model = FakeAcademicYearModel.new([existing])
 
-    dup = Admin::CreateAcademicYearService.call(attributes: { 'year' => '2026/2027' }, model: model)
+    dup = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2027' }, model: model)
     assert dup.failure?
     assert_equal 409, dup.status
     assert_equal ['academic_year_exists'], dup.errors
 
     race_model = FakeAcademicYearModel.new([], raise_unique_on_create: true)
-    race = Admin::CreateAcademicYearService.call(attributes: { 'year' => '2027/2028' }, model: race_model)
+    race = AcademicYears::CreateService.call(attributes: { 'year' => '2027/2028' }, model: race_model)
     assert race.failure?
     assert_equal 409, race.status
     assert_equal ['academic_year_exists'], race.errors
 
-    created = Admin::CreateAcademicYearService.call(
+    created = AcademicYears::CreateService.call(
       attributes: { 'year' => ' 2027/2028 ', 'is_active' => true },
       model: model
     )
@@ -173,12 +179,12 @@ class AcademicYearsTest < Minitest::Test
     model = FakeAcademicYearModel.new([first, second])
     db = FakeDB.new
 
-    missing = Admin::ActivateAcademicYearService.call(id: 99, model: model, db: db)
+    missing = AcademicYears::ActivateService.call(id: 99, model: model, db: db)
     assert missing.failure?
     assert_equal 404, missing.status
     assert_equal ['academic_year_not_found'], missing.errors
 
-    result = Admin::ActivateAcademicYearService.call(id: 2, model: model, db: db)
+    result = AcademicYears::ActivateService.call(id: 2, model: model, db: db)
     assert result.success?
     assert_equal 200, result.status
     assert_equal 2, db.transactions

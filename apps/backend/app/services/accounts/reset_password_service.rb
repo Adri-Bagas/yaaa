@@ -1,11 +1,11 @@
-module Admin
+module Accounts
   # Resets an account password and revokes active devices so the next login requires enrollment.
-  class ResetAccountPasswordService < Service
-    MIN_PASSWORD_LENGTH = 8
-
-    def initialize(id:, password:, user_model: User, device_model: Device, db: DB)
+  class ResetPasswordService < Service
+    # TODO: move min_length default to centralized config
+    def initialize(id:, password:, min_length: 8, user_model: User, device_model: Device, db: DB)
       @id           = id
       @password     = password
+      @min_length   = min_length
       @user_model   = user_model
       @device_model = device_model
       @db           = db
@@ -18,7 +18,7 @@ module Admin
       return failure('account_not_found', status: 404) unless user
 
       password = @password.to_s
-      return failure('password_too_short', status: 422) if password.length < MIN_PASSWORD_LENGTH
+      return failure('password_too_short', status: 422) if password.length < @min_length
 
       @db.transaction do
         user.update(password: password)

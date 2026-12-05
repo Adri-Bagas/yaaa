@@ -1,6 +1,6 @@
-module Admin
+module Enrollments
   # Soft-deletes a student enrollment by setting deleted_at.
-  class RemoveEnrollmentService < Service
+  class RemoveService < Service
     def initialize(id:, enrollment_model: StudentEnrollment)
       @id               = id
       @enrollment_model = enrollment_model

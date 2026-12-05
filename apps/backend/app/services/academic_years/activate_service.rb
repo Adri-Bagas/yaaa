@@ -1,7 +1,7 @@
-module Admin
+module AcademicYears
   # Activates one academic year while deactivating all others atomically.
-  class ActivateAcademicYearService < Service
-    def initialize(id:, model: AcademicYear, db: DB, serializer: Admin::AcademicYearSerializer)
+  class ActivateService < Service
+    def initialize(id:, model: AcademicYear, db: DB, serializer: AcademicYearSerializer)
       @id         = id
       @model      = model
       @db         = db

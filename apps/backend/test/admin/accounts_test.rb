@@ -2,15 +2,23 @@ require 'minitest/autorun'
 require 'sequel'
 require 'time'
 
+Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
+
 require_relative '../../lib/modules/authenticable'
+require_relative '../../app/helpers/searchable'
+require_relative '../../app/models/user'
 require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/admin/searchable'
-require_relative '../../app/controllers/admin/accounts_controller'
+require_relative '../../app/controllers/accounts_controller'
 require_relative '../../app/services/service'
-require_relative '../../app/serializers/admin/account_serializer'
-require_relative '../../app/services/admin/create_account_service'
-require_relative '../../app/services/admin/reset_account_password_service'
-require_relative '../../app/services/admin/set_account_active_service'
+require_relative '../../app/serializers/account_serializer'
+require_relative '../../app/services/users/provision_service'
+require_relative '../../app/services/roles/ensure_assigned_service'
+require_relative '../../app/services/accounts/create_profile_service'
+require_relative '../../app/services/enrollments/lookup'
+require_relative '../../app/services/enrollments/create_service'
+require_relative '../../app/services/accounts/create_service'
+require_relative '../../app/services/accounts/reset_password_service'
+require_relative '../../app/services/accounts/set_active_service'
 
 class AccountsTest < Minitest::Test
   FakeRole = Struct.new(:id, :name, keyword_init: true)
@@ -188,24 +196,11 @@ class AccountsTest < Minitest::Test
       @transactions += 1
       snapshots = @models.map { |m| [m, m.snapshot] }
       yield
+    rescue Sequel::Rollback
+      snapshots.each { |m, snap| m.restore!(snap) }
     rescue StandardError
       snapshots.each { |m, snap| m.restore!(snap) }
       raise
-    end
-  end
-
-  class SearchHarness
-    include Admin::Searchable
-
-    attr_reader :params, :request
-
-    def initialize(params = {}, request_params = {})
-      @params = params
-      @request = Struct.new(:params).new(request_params)
-    end
-
-    def filter(dataset, columns)
-      apply_search(dataset, search_query, columns)
     end
   end
 
@@ -259,7 +254,7 @@ class AccountsTest < Minitest::Test
       last_login_at: nil
     )
 
-    payload = Admin::AccountSerializer.render_as_hash([active_user, inactive_user])
+    payload = AccountSerializer.render_as_hash([active_user, inactive_user])
     assert_equal(
       [
         {
@@ -286,16 +281,56 @@ class AccountsTest < Minitest::Test
   def test_search_builds_case_insensitive_filter_across_account_columns
     db = Sequel.mock(host: :postgres)
     base = db[:users]
-    sql = SearchHarness.new({ 'q' => 'Admin' }).filter(base, Admin::AccountsController::SEARCH_COLUMNS).sql
+    sql = Searchable.apply(base, 'Admin', User::SEARCH_COLUMNS).sql
 
     assert_includes sql, '"name" ILIKE \'%Admin%\''
     assert_includes sql, '"email" ILIKE \'%Admin%\''
+    assert_includes sql, 'LIMIT 200'
   end
 
-  def test_create_account_validations
+  def test_users_provision_service_validates_and_creates_user
     user_model = build_user_model([FakeUserRecord.new(id: 1, name: 'Existing', email: 'taken@example.com')])
+
+    assert_equal ['name_required'], Users::ProvisionService.call(name: ' ', email: 'a@b.com', password: 'password123', user_model: user_model).errors
+    assert_equal ['email_required'], Users::ProvisionService.call(name: 'A', email: '', password: 'password123', user_model: user_model).errors
+    assert_equal ['invalid_email'], Users::ProvisionService.call(name: 'A', email: 'bad', password: 'password123', user_model: user_model).errors
+
+    dup = Users::ProvisionService.call(name: 'A', email: 'TAKEN@example.com', password: 'password123', user_model: user_model)
+    assert_equal [409, ['email_already_exists']], [dup.status, dup.errors]
+
+    short = Users::ProvisionService.call(name: 'A', email: 'new@example.com', password: 'short', user_model: user_model)
+    assert_equal [422, ['password_too_short']], [short.status, short.errors]
+
+    ok = Users::ProvisionService.call(name: ' Dewi ', email: 'Dewi@Example.com', password: 'password123', user_model: user_model)
+    assert ok.success?
+    assert_equal 'Dewi', ok.data.name
+    assert_equal 'dewi@example.com', ok.data.email
+  end
+
+  def test_roles_ensure_assigned_service_assigns_role_idempotently
+    user_model = build_user_model([FakeUserRecord.new(id: 1, name: 'A', email: 'a@example.com')])
     role_model = build_role_model
     user_role_model = build_user_role_model(user_model, role_model)
+
+    missing_name = Roles::EnsureAssignedService.call(
+      user_id: 1, role_name: ' ', role_model: role_model, user_role_model: user_role_model
+    )
+    assert_equal [422, ['role_name_required']], [missing_name.status, missing_name.errors]
+
+    res1 = Roles::EnsureAssignedService.call(
+      user_id: 1, role_name: 'student', role_model: role_model, user_role_model: user_role_model
+    )
+    res2 = Roles::EnsureAssignedService.call(
+      user_id: 1, role_name: 'student', role_model: role_model, user_role_model: user_role_model
+    )
+    assert res1.success?
+    assert res2.success?
+    assert_equal 1, user_role_model.records.size
+    assert_equal ['student'], user_model.where(id: 1).first.roles.map(&:name)
+  end
+
+  def test_accounts_create_profile_service_validates_and_creates_profiles
+    user = FakeUserRecord.new(id: 1, name: 'Dewi', email: 'dewi@example.com')
     student_model = FakeModel.new([
       FakeStudent.new(id: 1, user_id: 99, name: 'S', local_student_id: 'NIS1', national_student_id: 'NISN1', cohort_year: '2026')
     ]) { |id, a| FakeStudent.new(id: id, **a) }
@@ -305,57 +340,33 @@ class AccountsTest < Minitest::Test
     staff_model = FakeModel.new([
       FakeStaff.new(id: 1, user_id: 1, name: 'A', employee_number: 'ADM1')
     ]) { |id, a| FakeStaff.new(id: id, **a) }
-    study_group_model = FakeModel.new([
-      FakeStudyGroup.new(id: 10, academic_year_id: 1, deleted_at: nil),
-      FakeStudyGroup.new(id: 11, academic_year_id: 1, deleted_at: Time.now.utc)
-    ]) { |id, a| FakeStudyGroup.new(id: id, **a) }
-    enrollment_model = FakeModel.new { |id, a| FakeEnrollmentRecord.new(id: id, **a) }
-    db = FakeDB.new([user_model, user_role_model, student_model, teacher_model, staff_model, enrollment_model])
 
-    call_create = lambda do |attrs|
-      Admin::CreateAccountService.call(
-        attributes: attrs,
-        user_model: user_model, role_model: role_model, user_role_model: user_role_model,
-        student_model: student_model, teacher_model: teacher_model, staff_model: staff_model,
-        study_group_model: study_group_model, enrollment_model: enrollment_model, db: db
-      )
-    end
-
-    assert_equal ['invalid_kind'], call_create.call('kind' => 'parent').errors
-    assert_equal ['name_required'], call_create.call('kind' => 'student', 'name' => ' ').errors
-    assert_equal ['email_required'], call_create.call('kind' => 'student', 'name' => 'A', 'email' => '').errors
-    assert_equal ['invalid_email'], call_create.call('kind' => 'student', 'name' => 'A', 'email' => 'bad').errors
-
-    dup_email = call_create.call('kind' => 'student', 'name' => 'A', 'email' => 'TAKEN@example.com', 'password' => 'password123')
-    assert_equal [409, ['email_already_exists']], [dup_email.status, dup_email.errors]
-
-    short_pw = call_create.call('kind' => 'student', 'name' => 'A', 'email' => 'new@example.com', 'password' => 'short')
-    assert_equal [422, ['password_too_short']], [short_pw.status, short_pw.errors]
-
-    bad_group = call_create.call(
-      'kind' => 'student', 'name' => 'A', 'email' => 'new@example.com', 'password' => 'password123',
-      'local_student_id' => 'NIS2', 'national_student_id' => 'NISN2', 'cohort_year' => '2026',
-      'study_group_id' => 11
-    )
-    assert_equal [422, ['study_group_not_found']], [bad_group.status, bad_group.errors]
-
-    dup_nis = call_create.call(
-      'kind' => 'student', 'name' => 'A', 'email' => 'new@example.com', 'password' => 'password123',
-      'local_student_id' => 'NIS1', 'national_student_id' => 'NISN2', 'cohort_year' => '2026'
+    dup_nis = Accounts::CreateProfileService.call(
+      kind: 'student',
+      user: user,
+      attributes: { 'local_student_id' => 'NIS1', 'national_student_id' => 'NISN2', 'cohort_year' => '2026' },
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model
     )
     assert_equal [409, ['student_number_taken']], [dup_nis.status, dup_nis.errors]
 
-    missing_emp = call_create.call(
-      'kind' => 'teacher', 'name' => 'B', 'email' => 'newt@example.com', 'password' => 'password123'
+    missing_emp = Accounts::CreateProfileService.call(
+      kind: 'teacher', user: user, attributes: {},
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model
     )
     assert_equal [422, ['employee_number_required']], [missing_emp.status, missing_emp.errors]
 
-    dup_emp = call_create.call(
-      'kind' => 'admin', 'name' => 'C', 'email' => 'newa@example.com', 'password' => 'password123',
-      'employee_number' => 'ADM1'
+    dup_emp = Accounts::CreateProfileService.call(
+      kind: 'admin', user: user, attributes: { 'employee_number' => 'ADM1' },
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model
     )
     assert_equal [409, ['employee_number_taken']], [dup_emp.status, dup_emp.errors]
-    assert_equal 0, db.transactions
+
+    teacher_ok = Accounts::CreateProfileService.call(
+      kind: 'teacher', user: user, attributes: { 'employee_number' => 'NIP2' },
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model
+    )
+    assert teacher_ok.success?
+    assert_equal 'dewi@example.com', teacher_ok.data.work_email
   end
 
   def test_create_account_creates_user_role_profile_and_optional_enrollment_in_transaction
@@ -369,7 +380,29 @@ class AccountsTest < Minitest::Test
     enrollment_model = FakeModel.new { |id, a| FakeEnrollmentRecord.new(id: id, **a) }
     db = FakeDB.new([user_model, user_role_model, student_model, teacher_model, staff_model, enrollment_model])
 
-    student_res = Admin::CreateAccountService.call(
+    bad_kind = Accounts::CreateService.call(
+      attributes: { 'kind' => 'parent' },
+      user_model: user_model, role_model: role_model, user_role_model: user_role_model,
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model,
+      study_group_model: study_group_model, enrollment_model: enrollment_model, db: db
+    )
+    assert_equal [422, ['invalid_kind']], [bad_kind.status, bad_kind.errors]
+    assert_equal 0, db.transactions
+
+    bad_group = Accounts::CreateService.call(
+      attributes: {
+        'kind' => 'student', 'name' => 'A', 'email' => 'a@example.com', 'password' => 'password123',
+        'local_student_id' => '26010', 'national_student_id' => '0071234599', 'cohort_year' => '2026',
+        'study_group_id' => 99
+      },
+      user_model: user_model, role_model: role_model, user_role_model: user_role_model,
+      student_model: student_model, teacher_model: teacher_model, staff_model: staff_model,
+      study_group_model: study_group_model, enrollment_model: enrollment_model, db: db
+    )
+    assert_equal [422, ['study_group_not_found']], [bad_group.status, bad_group.errors]
+    assert_equal 0, db.transactions
+
+    student_res = Accounts::CreateService.call(
       attributes: {
         'kind' => 'student',
         'name' => 'Dewi',
@@ -392,7 +425,7 @@ class AccountsTest < Minitest::Test
     assert_equal 1, enrollment_model.records.size
     assert_equal 5, enrollment_model.records.first.academic_year_id
 
-    teacher_res = Admin::CreateAccountService.call(
+    teacher_res = Accounts::CreateService.call(
       attributes: {
         'kind' => 'teacher',
         'name' => 'Pak Anton',
@@ -408,7 +441,7 @@ class AccountsTest < Minitest::Test
     assert_equal ['teacher'], teacher_res.data[:roles]
     assert_equal 'anton@example.com', teacher_model.records.first.work_email
 
-    admin_res = Admin::CreateAccountService.call(
+    admin_res = Accounts::CreateService.call(
       attributes: {
         'kind' => 'admin',
         'name' => 'Staff TU',
@@ -426,7 +459,7 @@ class AccountsTest < Minitest::Test
     assert_equal 3, db.transactions
   end
 
-  def test_create_account_rolls_back_all_writes_on_unique_constraint_race
+  def test_create_account_rolls_back_all_writes_when_profile_step_fails
     user_model = build_user_model
     role_model = build_role_model
     user_role_model = build_user_role_model(user_model, role_model)
@@ -437,7 +470,7 @@ class AccountsTest < Minitest::Test
     enrollment_model = FakeModel.new
     db = FakeDB.new([user_model, user_role_model, failing_staff_model])
 
-    result = Admin::CreateAccountService.call(
+    result = Accounts::CreateService.call(
       attributes: {
         'kind' => 'admin',
         'name' => 'Staff TU',
@@ -465,17 +498,17 @@ class AccountsTest < Minitest::Test
     device_model = FakeModel.new([active_device, other_device])
     db = FakeDB.new
 
-    missing = Admin::ResetAccountPasswordService.call(
+    missing = Accounts::ResetPasswordService.call(
       id: 99, password: 'newpassword1', user_model: user_model, device_model: device_model, db: db
     )
     assert_equal [true, 404, ['account_not_found']], [missing.failure?, missing.status, missing.errors]
 
-    short = Admin::ResetAccountPasswordService.call(
+    short = Accounts::ResetPasswordService.call(
       id: 5, password: 'short', user_model: user_model, device_model: device_model, db: db
     )
     assert_equal [true, 422, ['password_too_short']], [short.failure?, short.status, short.errors]
 
-    ok = Admin::ResetAccountPasswordService.call(
+    ok = Accounts::ResetPasswordService.call(
       id: 5, password: 'newpassword1', user_model: user_model, device_model: device_model, db: db
     )
     assert ok.success?
@@ -505,23 +538,20 @@ class AccountsTest < Minitest::Test
     db = FakeDB.new
 
     call_active = lambda do |id:, actor:, is_active:|
-      Admin::SetAccountActiveService.call(
+      Accounts::SetActiveService.call(
         id: id, actor: actor, is_active: is_active,
         user_model: user_model, role_model: role_model,
         user_role_model: user_role_model, device_model: device_model, db: db
       )
     end
 
-    # Cannot deactivate self
     self_res = call_active.call(id: 1, actor: actor_admin, is_active: false)
     assert_equal [true, 422, ['cannot_deactivate_self']], [self_res.failure?, self_res.status, self_res.errors]
 
-    # Cannot deactivate last active admin (actor != target case)
     last_admin_res = call_active.call(id: 1, actor: second_admin, is_active: false)
     assert_equal [true, 422, ['last_admin_required']],
                  [last_admin_res.failure?, last_admin_res.status, last_admin_res.errors]
 
-    # Deactivate student: sets is_active=false, deleted_at, revokes active devices
     deact_res = call_active.call(id: 2, actor: actor_admin, is_active: false)
     assert deact_res.success?
     assert_equal 200, deact_res.status
@@ -530,7 +560,6 @@ class AccountsTest < Minitest::Test
     assert student_device.revoked
     assert_equal false, deact_res.data[:is_active]
 
-    # Reactivate inactive admin: sets is_active=true, clears deleted_at
     react_res = call_active.call(id: 3, actor: actor_admin, is_active: true)
     assert react_res.success?
     assert_equal 200, react_res.status
@@ -538,7 +567,6 @@ class AccountsTest < Minitest::Test
     assert_nil second_admin.deleted_at
     assert_equal true, react_res.data[:is_active]
 
-    # Now there are 2 active admins, so deactivating admin 3 is allowed
     deact_admin2 = call_active.call(id: 3, actor: actor_admin, is_active: false)
     assert deact_admin2.success?
     refute second_admin.is_active

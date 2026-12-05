@@ -1,11 +1,14 @@
 require 'minitest/autorun'
 require 'sequel'
 
+Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
+
 require_relative '../../lib/modules/authenticable'
+require_relative '../../app/helpers/searchable'
+require_relative '../../app/models/teacher'
 require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/admin/searchable'
-require_relative '../../app/controllers/admin/teachers_controller'
-require_relative '../../app/serializers/admin/teacher_serializer'
+require_relative '../../app/controllers/teachers_controller'
+require_relative '../../app/serializers/teacher_serializer'
 
 class TeachersTest < Minitest::Test
   FakeUser = Struct.new(:email, keyword_init: true)
@@ -17,21 +20,6 @@ class TeachersTest < Minitest::Test
     keyword_init: true
   )
 
-  class SearchHarness
-    include Admin::Searchable
-
-    attr_reader :params, :request
-
-    def initialize(params = {}, request_params = {})
-      @params = params
-      @request = Struct.new(:params).new(request_params)
-    end
-
-    def filter(dataset, columns)
-      apply_search(dataset, search_query, columns)
-    end
-  end
-
   def test_serializer_uses_linked_user_email_and_precomputed_counts
     teacher = FakeTeacher.new(
       id: 5,
@@ -42,7 +30,7 @@ class TeachersTest < Minitest::Test
       user: FakeUser.new(email: 'sari@example.com')
     )
 
-    payload = Admin::TeacherSerializer.render_as_hash(
+    payload = TeacherSerializer.render_as_hash(
       teacher,
       lesson_counts: { 5 => 10 },
       homeroom_names_by_teacher_id: { 5 => %w[7A 7B] }
@@ -80,7 +68,7 @@ class TeachersTest < Minitest::Test
       ]
     )
 
-    payload = Admin::TeacherSerializer.render_as_hash(teacher)
+    payload = TeacherSerializer.render_as_hash(teacher)
 
     assert_equal(
       {
@@ -100,10 +88,11 @@ class TeachersTest < Minitest::Test
     db = Sequel.mock(host: :postgres)
     base = db[:teachers].where(deleted_at: nil)
 
-    filtered = SearchHarness.new({ 'q' => 'NIP-001' }).filter(base, Admin::TeachersController::SEARCH_COLUMNS)
+    filtered = Searchable.apply(base, 'NIP-001', Teacher::SEARCH_COLUMNS)
     sql = filtered.sql
     assert_includes sql, '"name" ILIKE \'%NIP-001%\''
     assert_includes sql, '"employee_number" ILIKE \'%NIP-001%\''
+    assert_includes sql, 'LIMIT 200'
   end
 
   def test_teachers_controller_requires_admin_authorization
@@ -114,7 +103,7 @@ class TeachersTest < Minitest::Test
     end
 
     halted = catch(:halt) do
-      Admin::TeachersController.new(request_class.new({}, {}), {}).index
+      TeachersController.new(request_class.new({}, {}), {}).index
     end
     assert_equal [401, '{"error":"unauthorized"}'], halted
 
@@ -125,7 +114,7 @@ class TeachersTest < Minitest::Test
     end.new('teacher')
 
     halted_forbidden = catch(:halt) do
-      Admin::TeachersController.new(
+      TeachersController.new(
         request_class.new({ 'auth.user' => non_admin, 'auth.device' => Object.new }, {}),
         {}
       ).index

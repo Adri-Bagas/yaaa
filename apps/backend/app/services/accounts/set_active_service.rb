@@ -1,6 +1,6 @@
-module Admin
+module Accounts
   # Activates or deactivates an account while protecting self-deactivation and the last active admin.
-  class SetAccountActiveService < Service
+  class SetActiveService < Service
     def initialize(
       id:,
       actor:,
@@ -10,7 +10,7 @@ module Admin
       user_role_model: UserRole,
       device_model: Device,
       db: DB,
-      serializer: Admin::AccountSerializer
+      serializer: AccountSerializer
     )
       @id              = id
       @actor           = actor

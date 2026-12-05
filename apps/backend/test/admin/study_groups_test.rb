@@ -2,11 +2,11 @@ require 'minitest/autorun'
 require 'sequel'
 
 require_relative '../../app/services/service'
-require_relative '../../app/serializers/admin/study_group_serializer'
-require_relative '../../app/serializers/admin/group_student_serializer'
-require_relative '../../app/services/admin/study_group_validation'
-require_relative '../../app/services/admin/create_study_group_service'
-require_relative '../../app/services/admin/update_study_group_service'
+require_relative '../../app/serializers/study_group_serializer'
+require_relative '../../app/serializers/group_student_serializer'
+require_relative '../../app/services/study_groups/validation'
+require_relative '../../app/services/study_groups/create_service'
+require_relative '../../app/services/study_groups/update_service'
 
 class StudyGroupsTest < Minitest::Test
   FakeTeacher = Struct.new(:id, :name, :deleted_at, keyword_init: true)
@@ -117,7 +117,7 @@ class StudyGroupsTest < Minitest::Test
       ]
     )
 
-    payload = Admin::StudyGroupSerializer.render_as_hash(group)
+    payload = StudyGroupSerializer.render_as_hash(group)
     assert_equal(
       {
         id: 1,
@@ -136,7 +136,7 @@ class StudyGroupsTest < Minitest::Test
     student = FakeStudent.new(id: 99, name: 'Andi', local_student_id: '2026009')
     enrollment = FakeEnrollment.new(id: 50, status: 'active', deleted_at: nil, student: student)
 
-    payload = Admin::GroupStudentSerializer.render_as_hash(enrollment)
+    payload = GroupStudentSerializer.render_as_hash(enrollment)
     assert_equal({ enrollment_id: 50, id: 99, name: 'Andi', nis: '2026009' }, payload)
   end
 
@@ -150,38 +150,38 @@ class StudyGroupsTest < Minitest::Test
       FakeStudyGroupRecord.new(id: 1, name: '7A', grade_level: 7, academic_year_id: 1)
     ])
 
-    missing_name = Admin::CreateStudyGroupService.call(
+    missing_name = StudyGroups::CreateService.call(
       attributes: { 'name' => '  ', 'grade_level' => 7, 'academic_year_id' => 1 },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
     assert_equal [true, 422, ['name_required']], [missing_name.failure?, missing_name.status, missing_name.errors]
 
-    bad_grade = Admin::CreateStudyGroupService.call(
+    bad_grade = StudyGroups::CreateService.call(
       attributes: { 'name' => '7B', 'grade_level' => 13, 'academic_year_id' => 1 },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
     assert_equal [true, 422, ['invalid_grade_level']], [bad_grade.failure?, bad_grade.status, bad_grade.errors]
 
-    bad_year = Admin::CreateStudyGroupService.call(
+    bad_year = StudyGroups::CreateService.call(
       attributes: { 'name' => '7B', 'grade_level' => 7, 'academic_year_id' => 99 },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
     assert_equal [true, 422, ['academic_year_not_found']], [bad_year.failure?, bad_year.status, bad_year.errors]
 
-    deleted_teacher = Admin::CreateStudyGroupService.call(
+    deleted_teacher = StudyGroups::CreateService.call(
       attributes: { 'name' => '7B', 'grade_level' => 7, 'academic_year_id' => 1, 'homeroom_teacher_id' => 11 },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
     assert_equal [true, 422, ['homeroom_teacher_not_found']],
                  [deleted_teacher.failure?, deleted_teacher.status, deleted_teacher.errors]
 
-    duplicate = Admin::CreateStudyGroupService.call(
+    duplicate = StudyGroups::CreateService.call(
       attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => 1 },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
     assert_equal [true, 409, ['study_group_name_taken']], [duplicate.failure?, duplicate.status, duplicate.errors]
 
-    created = Admin::CreateStudyGroupService.call(
+    created = StudyGroups::CreateService.call(
       attributes: { 'name' => ' 7B ', 'grade_level' => 7, 'academic_year_id' => 1, 'homeroom_teacher_id' => nil },
       study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
     )
@@ -197,25 +197,25 @@ class StudyGroupsTest < Minitest::Test
     g2 = FakeStudyGroupRecord.new(id: 2, name: '7B', grade_level: 7, academic_year_id: 1)
     group_model = FakeModel.new([g1, g2])
 
-    missing = Admin::UpdateStudyGroupService.call(
+    missing = StudyGroups::UpdateService.call(
       id: 99, attributes: { 'name' => '7C', 'grade_level' => 7 },
       study_group_model: group_model, teacher_model: teacher_model
     )
     assert_equal [true, 404, ['study_group_not_found']], [missing.failure?, missing.status, missing.errors]
 
-    year_changed = Admin::UpdateStudyGroupService.call(
+    year_changed = StudyGroups::UpdateService.call(
       id: 1, attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => 2 },
       study_group_model: group_model, teacher_model: teacher_model
     )
     assert_equal [true, 422, ['academic_year_fixed']], [year_changed.failure?, year_changed.status, year_changed.errors]
 
-    dup_name = Admin::UpdateStudyGroupService.call(
+    dup_name = StudyGroups::UpdateService.call(
       id: 1, attributes: { 'name' => '7B', 'grade_level' => 7 },
       study_group_model: group_model, teacher_model: teacher_model
     )
     assert_equal [true, 409, ['study_group_name_taken']], [dup_name.failure?, dup_name.status, dup_name.errors]
 
-    updated = Admin::UpdateStudyGroupService.call(
+    updated = StudyGroups::UpdateService.call(
       id: 1,
       attributes: { 'name' => '7A-Unggulan', 'grade_level' => 8, 'homeroom_teacher_id' => 10, 'academic_year_id' => 1 },
       study_group_model: group_model,

@@ -1,11 +1,14 @@
 require 'minitest/autorun'
 require 'sequel'
 
+Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
+
 require_relative '../../lib/modules/authenticable'
+require_relative '../../app/helpers/searchable'
+require_relative '../../app/models/student'
 require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/admin/searchable'
-require_relative '../../app/controllers/admin/students_controller'
-require_relative '../../app/serializers/admin/student_serializer'
+require_relative '../../app/controllers/students_controller'
+require_relative '../../app/serializers/student_serializer'
 
 class StudentsTest < Minitest::Test
   FakeUser = Struct.new(:email, keyword_init: true)
@@ -15,21 +18,6 @@ class StudentsTest < Minitest::Test
     :user_id, :user, :active_study_group,
     keyword_init: true
   )
-
-  class SearchHarness
-    include Admin::Searchable
-
-    attr_reader :params, :request
-
-    def initialize(params = {}, request_params = {})
-      @params = params
-      @request = Struct.new(:params).new(request_params)
-    end
-
-    def filter(dataset, columns)
-      apply_search(dataset, search_query, columns)
-    end
-  end
 
   def test_serializer_with_user_and_active_study_group
     student = FakeStudent.new(
@@ -43,7 +31,7 @@ class StudentsTest < Minitest::Test
     )
     group = FakeGroup.new(id: 3, name: '7A')
 
-    payload = Admin::StudentSerializer.render_as_hash(
+    payload = StudentSerializer.render_as_hash(
       student,
       active_groups_by_student_id: { 7 => group }
     )
@@ -75,7 +63,7 @@ class StudentsTest < Minitest::Test
       user: nil
     )
 
-    payload = Admin::StudentSerializer.render_as_hash(
+    payload = StudentSerializer.render_as_hash(
       student,
       active_groups_by_student_id: {}
     )
@@ -100,18 +88,18 @@ class StudentsTest < Minitest::Test
     db = Sequel.mock(host: :postgres)
     base = db[:students].where(deleted_at: nil)
 
-    unfiltered = SearchHarness.new({ 'q' => '   ' }).filter(base, Admin::StudentsController::SEARCH_COLUMNS)
-    assert_equal 'SELECT * FROM "students" WHERE ("deleted_at" IS NULL)', unfiltered.sql
+    unfiltered = Searchable.apply(base, '   ', Student::SEARCH_COLUMNS)
+    assert_equal 'SELECT * FROM "students" WHERE ("deleted_at" IS NULL) LIMIT 200', unfiltered.sql
 
-    filtered = SearchHarness.new({ 'q' => 'budi_1%' }).filter(base, Admin::StudentsController::SEARCH_COLUMNS)
+    filtered = Searchable.apply(base, 'budi_1%', Student::SEARCH_COLUMNS)
     sql = filtered.sql
     assert_includes sql, '"name" ILIKE \'%budi\\_1\\%%\''
     assert_includes sql, '"local_student_id" ILIKE \'%budi\\_1\\%%\''
     assert_includes sql, '"national_student_id" ILIKE \'%budi\\_1\\%%\''
+    assert_includes sql, 'LIMIT 200'
   end
 
   def test_students_controller_requires_admin_authorization
-    halted = nil
     request_class = Struct.new(:env, :params) do
       def halt(status, body)
         throw :halt, [status, body]
@@ -119,7 +107,7 @@ class StudentsTest < Minitest::Test
     end
 
     halted = catch(:halt) do
-      Admin::StudentsController.new(request_class.new({}, {}), {}).index
+      StudentsController.new(request_class.new({}, {}), {}).index
     end
     assert_equal [401, '{"error":"unauthorized"}'], halted
 
@@ -130,7 +118,7 @@ class StudentsTest < Minitest::Test
     end.new('student')
 
     halted_forbidden = catch(:halt) do
-      Admin::StudentsController.new(
+      StudentsController.new(
         request_class.new({ 'auth.user' => non_admin, 'auth.device' => Object.new }, {}),
         {}
       ).index

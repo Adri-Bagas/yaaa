@@ -1,14 +1,14 @@
-module Admin
+module StudyGroups
   # Updates a study group's name, grade_level, and homeroom_teacher_id.
-  class UpdateStudyGroupService < Service
-    include StudyGroupValidation
+  class UpdateService < Service
+    include Validation
 
     def initialize(
       id:,
       attributes:,
       study_group_model: StudyGroup,
       teacher_model: Teacher,
-      serializer: Admin::StudyGroupSerializer
+      serializer: StudyGroupSerializer
     )
       @id                = id
       @attributes        = attributes.is_a?(Hash) ? attributes : {}

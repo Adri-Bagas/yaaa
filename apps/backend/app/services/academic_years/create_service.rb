@@ -1,7 +1,7 @@
-module Admin
+module AcademicYears
   # Creates an inactive academic year after validating the YYYY/YYYY label.
-  class CreateAcademicYearService < Service
-    def initialize(attributes:, model: AcademicYear, serializer: Admin::AcademicYearSerializer)
+  class CreateService < Service
+    def initialize(attributes:, model: AcademicYear, serializer: AcademicYearSerializer)
       @attributes = attributes.is_a?(Hash) ? attributes : {}
       @model      = model
       @serializer = serializer
@@ -13,7 +13,7 @@ module Admin
       raw_year = @attributes.key?('year') ? @attributes['year'] : @attributes[:year]
       return failure('year_required', status: 422) if raw_year.nil? || raw_year.to_s.strip.empty?
 
-      year_label = AcademicYearLabel.normalize(raw_year)
+      year_label = @model.normalize_label(raw_year)
       return failure('invalid_academic_year', status: 422) unless year_label
       return failure('academic_year_exists', status: 409) if @model.where(year: year_label).any?
 

@@ -1,6 +1,8 @@
 # Routes for admin CRUD (people, classes, and accounts)
 class AdminRoutes < Roda
   plugin :json
+  plugin :json_parser, content_type_regexp: /\Aapplication\/json\b/i
+  plugin :indifferent_params
   plugin :halt
   plugin :all_verbs
 
@@ -9,13 +11,13 @@ class AdminRoutes < Roda
     r.on 'academic-years' do
       # POST /api/admin/academic-years/:id/activate
       r.post Integer, 'activate' do |id|
-        Admin::AcademicYearsController.new(r, response, r.params.merge(id: id)).activate
+        AcademicYearsController.new(r, response, r.params.merge(id: id)).activate
       end
 
       # GET /api/admin/academic-years & POST /api/admin/academic-years
       r.is do
-        r.get { Admin::AcademicYearsController.new(r, response, r.params).index }
-        r.post { Admin::AcademicYearsController.new(r, response, r.params).create }
+        r.get { AcademicYearsController.new(r, response, r.params).index }
+        r.post { AcademicYearsController.new(r, response, r.params).create }
       end
     end
 
@@ -23,18 +25,18 @@ class AdminRoutes < Roda
     r.on 'study-groups' do
       # GET /api/admin/study-groups/:id/students
       r.get Integer, 'students' do |id|
-        Admin::StudyGroupsController.new(r, response, r.params.merge(id: id)).students
+        StudyGroupsController.new(r, response, r.params.merge(id: id)).students
       end
 
       # PUT /api/admin/study-groups/:id
       r.put Integer do |id|
-        Admin::StudyGroupsController.new(r, response, r.params.merge(id: id)).update
+        StudyGroupsController.new(r, response, r.params.merge(id: id)).update
       end
 
       # GET /api/admin/study-groups & POST /api/admin/study-groups
       r.is do
-        r.get { Admin::StudyGroupsController.new(r, response, r.params).index }
-        r.post { Admin::StudyGroupsController.new(r, response, r.params).create }
+        r.get { StudyGroupsController.new(r, response, r.params).index }
+        r.post { StudyGroupsController.new(r, response, r.params).create }
       end
     end
 
@@ -42,12 +44,12 @@ class AdminRoutes < Roda
     r.on 'enrollments' do
       # DELETE /api/admin/enrollments/:id
       r.delete Integer do |id|
-        Admin::EnrollmentsController.new(r, response, r.params.merge(id: id)).destroy
+        EnrollmentsController.new(r, response, r.params.merge(id: id)).destroy
       end
 
       # POST /api/admin/enrollments
       r.is do
-        r.post { Admin::EnrollmentsController.new(r, response, r.params).create }
+        r.post { EnrollmentsController.new(r, response, r.params).create }
       end
     end
 
@@ -55,7 +57,7 @@ class AdminRoutes < Roda
     r.on 'students' do
       # GET /api/admin/students
       r.is do
-        r.get { Admin::StudentsController.new(r, response, r.params).index }
+        r.get { StudentsController.new(r, response, r.params).index }
       end
     end
 
@@ -63,7 +65,7 @@ class AdminRoutes < Roda
     r.on 'teachers' do
       # GET /api/admin/teachers
       r.is do
-        r.get { Admin::TeachersController.new(r, response, r.params).index }
+        r.get { TeachersController.new(r, response, r.params).index }
       end
     end
 
@@ -71,18 +73,18 @@ class AdminRoutes < Roda
     r.on 'accounts' do
       # POST /api/admin/accounts/:id/password
       r.post Integer, 'password' do |id|
-        Admin::AccountsController.new(r, response, r.params.merge(id: id)).password
+        AccountsController.new(r, response, r.params.merge(id: id)).password
       end
 
       # POST /api/admin/accounts/:id/active
       r.post Integer, 'active' do |id|
-        Admin::AccountsController.new(r, response, r.params.merge(id: id)).active
+        AccountsController.new(r, response, r.params.merge(id: id)).active
       end
 
       # GET /api/admin/accounts & POST /api/admin/accounts
       r.is do
-        r.get { Admin::AccountsController.new(r, response, r.params).index }
-        r.post { Admin::AccountsController.new(r, response, r.params).create }
+        r.get { AccountsController.new(r, response, r.params).index }
+        r.post { AccountsController.new(r, response, r.params).create }
       end
     end
 
