@@ -67,6 +67,18 @@ namespace :db do
 
 end
 
+namespace :geo do
+  desc 'Warm the room geolocation cache from the database'
+  task warm: 'db:connect' do
+    require_relative 'config/redis'
+    Dir[File.join(__dir__, 'app/models/*.rb')].sort.each { |file| require file }
+    require_relative 'lib/helpers/room_geo_cache'
+
+    count = Helpers::RoomGeoCache.warm!
+    puts "Warmed #{count} room(s)."
+  end
+end
+
 namespace :make do
 
   desc 'Generates a migration file with a timestamp and name'

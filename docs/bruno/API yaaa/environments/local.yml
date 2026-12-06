@@ -24,6 +24,15 @@ variables:
   - name: verify_signature
     value: ""
     description: Base64 Ed25519 signature of "nonce:device_id:timestamp"
+  - name: sign_timestamp
+    value: ""
+    description: X-Device-Timestamp from device-flow sign-checkin or sign-request
+  - name: sign_nonce
+    value: ""
+    description: X-Device-Nonce from device-flow sign-checkin or sign-request
+  - name: sign_signature
+    value: ""
+    description: X-Device-Signature from device-flow sign-checkin or sign-request
   - name: login_email
     value: admin@example.com
     description: Account used by the Login request

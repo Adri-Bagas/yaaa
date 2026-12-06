@@ -18,6 +18,13 @@ http:
   auth:
     type: bearer
     token: "{{token}}"
+  headers:
+    - name: X-Device-Timestamp
+      value: "{{sign_timestamp}}"
+    - name: X-Device-Nonce
+      value: "{{sign_nonce}}"
+    - name: X-Device-Signature
+      value: "{{sign_signature}}"
 
 docs: |-
   Check in to a lesson now. Status comes from the server clock and the attendance window.

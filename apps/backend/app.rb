@@ -42,6 +42,19 @@ class App < Roda
       r.on 'admin' do
         r.run AdminRoutes
       end
+      
+      # student schedule and attendance routes
+      r.on 'schedules' do
+        r.run ScheduleRoutes
+      end
+
+      r.on 'attendances' do
+        r.run AttendanceRoutes
+      end
+
+      r.on 'attendance-requests' do
+        r.run AttendanceRequestRoutes
+      end
     end
   end
 end
