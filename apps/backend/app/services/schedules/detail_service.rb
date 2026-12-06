@@ -14,16 +14,16 @@ module Schedules
 
     def perform
       student = @user.student
-      return failure('student_profile_not_found', status: 403) unless student
+      return failure("student_profile_not_found", status: 403) unless student
 
       group = student.current_study_group
-      return failure('schedule_not_found', status: 404) unless group
+      return failure("schedule_not_found", status: 404) unless group
 
       schedule = Schedule.active
                          .where(id: @schedule_id, study_group_id: group.id)
                          .eager(:subject, :room, :teacher)
                          .first
-      return failure('schedule_not_found', status: 404) unless schedule
+      return failure("schedule_not_found", status: 404) unless schedule
 
       records = Attendance.active
                           .where(student_id: student.id, schedule_id: schedule.id)
@@ -34,9 +34,9 @@ module Schedules
       recent.each { |record| record.associations[:schedule] = schedule }
 
       success({
-        summary: { schedule: schedule, stats: AttendanceStats.new(records) },
-        recent: recent
-      }, status: 200)
+                summary: { schedule: schedule, stats: AttendanceStats.new(records) },
+                recent: recent
+              }, status: 200)
     end
   end
 end

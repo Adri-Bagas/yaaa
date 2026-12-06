@@ -33,10 +33,10 @@ module Auth
       device = nil
       DB.transaction do
         device = Device.create(
-          user_id:      user.id,
-          uid:          @device_id.to_s.strip,
-          public_key:   @public_key,
-          device_name:  @device_name.to_s.strip.empty? ? "Unknown Device" : @device_name.to_s.strip,
+          user_id: user.id,
+          uid: @device_id.to_s.strip,
+          public_key: @public_key,
+          device_name: @device_name.to_s.strip.empty? ? "Unknown Device" : @device_name.to_s.strip,
           last_used_at: now
         )
         user.update(last_login_at: now)

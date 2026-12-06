@@ -15,8 +15,8 @@ class User < Sequel::Model
 
   def validate
     super
-    errors.add(:email, 'cannot be empty') if email.nil? || email.empty?
-    errors.add(:password, 'cannot be empty') if new? && (@raw_password.nil? || @raw_password.empty?)
+    errors.add(:email, "cannot be empty") if email.nil? || email.empty?
+    errors.add(:password, "cannot be empty") if new? && (@raw_password.nil? || @raw_password.empty?)
   end
 
   def password

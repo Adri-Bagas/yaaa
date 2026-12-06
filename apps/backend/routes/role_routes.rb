@@ -7,12 +7,12 @@ class RoleRoutes < Roda
     controller = RoleController.new(r, response, r.params)
 
     # POST /api/roles/assign
-    r.post 'assign' do
+    r.post "assign" do
       controller.assign
     end
 
     # DELETE /api/roles/revoke
-    r.delete 'revoke' do
+    r.delete "revoke" do
       controller.revoke
     end
 

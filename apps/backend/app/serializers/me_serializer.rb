@@ -1,4 +1,4 @@
-require 'blueprinter'
+require "blueprinter"
 
 # Serializer for GET /api/users/me, including role-derived profile data.
 class MeSerializer < Blueprinter::Base

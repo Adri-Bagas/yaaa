@@ -10,10 +10,10 @@ module Users
     private
 
     def perform
-      return failure('forbidden', status: 403) unless @actor.has_role?('admin')
-      return failure('cannot_deactivate_self', status: 422) if @actor.id == @user.id
-      return failure('user_already_inactive', status: 409) unless @user.is_active && @user.deleted_at.nil?
-      return failure('last_admin_required', status: 422) if @user.has_role?('admin') && last_admin?(@user)
+      return failure("forbidden", status: 403) unless @actor.has_role?("admin")
+      return failure("cannot_deactivate_self", status: 422) if @actor.id == @user.id
+      return failure("user_already_inactive", status: 409) unless @user.is_active && @user.deleted_at.nil?
+      return failure("last_admin_required", status: 422) if @user.has_role?("admin") && last_admin?(@user)
 
       DB.transaction do
         @user.update(is_active: false, deleted_at: Time.now.utc)

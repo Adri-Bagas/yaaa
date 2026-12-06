@@ -14,7 +14,7 @@ class Student < Sequel::Model
 
   def current_enrollment
     active_year = AcademicYear.active.first
-    enrollments = student_enrollments_dataset.where(status: 'active')
+    enrollments = student_enrollments_dataset.where(status: "active")
 
     if active_year
       enrollment = enrollments.where(academic_year_id: active_year.id).first

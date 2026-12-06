@@ -7,7 +7,7 @@ class StudentEnrollment < Sequel::Model
 
   dataset_module do
     def active
-      where(status: 'active', deleted_at: nil)
+      where(status: "active", deleted_at: nil)
     end
   end
 end

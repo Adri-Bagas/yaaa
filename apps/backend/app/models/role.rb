@@ -10,6 +10,6 @@ class Role < Sequel::Model
 
   def validate
     super
-    errors.add(:name, 'cannot be empty') if name.nil? || name.empty?
+    errors.add(:name, "cannot be empty") if name.nil? || name.empty?
   end
 end

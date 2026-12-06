@@ -16,26 +16,26 @@ module Helpers
     def roles
       @roles ||= begin
         names = user.role_names.map { |name| name.to_s.downcase }
-        names << 'homeroom' if homeroom?
+        names << "homeroom" if homeroom?
 
         ROLE_ORDER.select { |role| names.include?(role) }
       end
     end
 
     def admin?
-      roles.include?('admin')
+      roles.include?("admin")
     end
 
     def teacher?
-      roles.include?('teacher')
+      roles.include?("teacher")
     end
 
     def student?
-      roles.include?('student')
+      roles.include?("student")
     end
 
     def staff?
-      roles.include?('staff')
+      roles.include?("staff")
     end
 
     def homeroom?

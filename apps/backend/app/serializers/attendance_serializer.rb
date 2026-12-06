@@ -1,5 +1,5 @@
-require 'time'
-require 'blueprinter'
+require "time"
+require "blueprinter"
 
 # JSON shape for one attendance row.
 class AttendanceSerializer < Blueprinter::Base
