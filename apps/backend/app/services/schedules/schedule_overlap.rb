@@ -1,4 +1,4 @@
-module Admin
+module Schedules
   class ScheduleOverlap
     def self.error(schedules, attrs, excluding: nil)
       same_day = schedules.where(day_of_week: attrs[:day_of_week])

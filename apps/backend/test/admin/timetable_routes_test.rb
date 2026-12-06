@@ -2,14 +2,12 @@ require 'minitest/autorun'
 require 'rack/mock'
 require 'roda'
 require_relative '../../app/services/service'
-require_relative '../../app/services/admin/timetable_service'
-require_relative '../../app/services/admin/subject_service'
+require_relative '../../app/services/subjects/write_service'
 require_relative '../../lib/modules/authenticable'
 require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/admin/timetable_controller'
-require_relative '../../app/controllers/admin/subjects_controller'
-require_relative '../../app/controllers/admin/rooms_controller'
-require_relative '../../app/controllers/admin/schedules_controller'
+require_relative '../../app/controllers/subjects_controller'
+require_relative '../../app/controllers/rooms_controller'
+require_relative '../../app/controllers/schedules_controller'
 require_relative '../../routes/admin_timetable_routes'
 
 class TimetableRoutesTest < Minitest::Test
@@ -26,12 +24,12 @@ class TimetableRoutesTest < Minitest::Test
         path = "/#{resource}#{suffix}"
         anonymous = request.public_send(verb, path)
         assert_equal 401, anonymous.status
-        assert_equal({ 'errors' => ['unauthorized'] }, JSON.parse(anonymous.body))
+        assert_equal({ 'error' => 'unauthorized' }, JSON.parse(anonymous.body))
 
         student = request.public_send(verb, path, 'auth.user' => FakeUser.new('student'),
                                      'auth.device' => Object.new)
         assert_equal 403, student.status
-        assert_equal({ 'errors' => ['forbidden'] }, JSON.parse(student.body))
+        assert_equal({ 'error' => 'forbidden' }, JSON.parse(student.body))
       end
     end
   end
@@ -41,6 +39,6 @@ class TimetableRoutesTest < Minitest::Test
     response = request.post('/subjects', input: '[]', 'auth.user' => FakeUser.new('admin'),
                            'auth.device' => Object.new)
     assert_equal 400, response.status
-    assert_equal({ 'errors' => ['invalid_json_body'] }, JSON.parse(response.body))
+    assert_equal({ 'error' => 'invalid_json_body' }, JSON.parse(response.body))
   end
 end

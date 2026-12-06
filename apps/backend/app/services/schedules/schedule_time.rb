@@ -1,4 +1,4 @@
-module Admin
+module Schedules
   class ScheduleTime
     def self.normalize(value)
       return unless value.is_a?(String)

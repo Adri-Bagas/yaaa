@@ -1,4 +1,4 @@
-module Admin
+module Rooms
   class RoomCoordinates
     attr_reader :latitude, :longitude, :radius
 
