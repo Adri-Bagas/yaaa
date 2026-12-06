@@ -15,7 +15,7 @@ module Accounts
       enrollment_model: StudentEnrollment,
       db: DB,
       serializer: AccountSerializer,
-      user_provisioner: Users::ProvisionService,
+      user_creator: Users::CreateService,
       role_assigner: Roles::EnsureAssignedService,
       profile_creator: Accounts::CreateProfileService,
       enrollment_creator: Enrollments::CreateService
@@ -31,7 +31,7 @@ module Accounts
       @enrollment_model   = enrollment_model
       @db                 = db
       @serializer         = serializer
-      @user_provisioner   = user_provisioner
+      @user_creator       = user_creator
       @role_assigner      = role_assigner
       @profile_creator    = profile_creator
       @enrollment_creator = enrollment_creator
@@ -50,61 +50,60 @@ module Accounts
       failure_result = nil
 
       @db.transaction do
-        user = run_step!(@user_provisioner.call(
+        user_result = @user_creator.call(
           name: fetch_attr('name'),
           email: fetch_attr('email'),
-          password: fetch_attr('password'),
-          user_model: @user_model
-        ))
+          password: fetch_attr('password')
+        )
+        if user_result.failure?
+          failure_result = user_result
+          raise Sequel::Rollback
+        end
+        user = user_result.data
 
-        run_step!(@role_assigner.call(
+        role_result = @role_assigner.call(
           user_id: user.id,
           role_name: kind,
           role_model: @role_model,
           user_role_model: @user_role_model
-        ))
+        )
+        if role_result.failure?
+          failure_result = role_result
+          raise Sequel::Rollback
+        end
 
-        profile = run_step!(@profile_creator.call(
+        profile_result = @profile_creator.call(
           kind: kind,
           user: user,
           attributes: @attributes,
           student_model: @student_model,
           teacher_model: @teacher_model,
           staff_model: @staff_model
-        ))
+        )
+        if profile_result.failure?
+          failure_result = profile_result
+          raise Sequel::Rollback
+        end
+        profile = profile_result.data
 
         if kind == 'student' && study_group_id
-          run_step!(@enrollment_creator.call(
+          enroll_result = @enrollment_creator.call(
             attributes: { student_id: profile.id, study_group_id: study_group_id },
             student_model: @student_model,
             study_group_model: @study_group_model,
             enrollment_model: @enrollment_model
-          ))
+          )
+          if enroll_result.failure?
+            failure_result = enroll_result
+            raise Sequel::Rollback
+          end
         end
-      rescue StepFailure => e
-        failure_result = e.result
-        raise Sequel::Rollback
       end
 
       return failure_result if failure_result
 
       loaded = @user_model.eager(:roles).where(id: user.id).first || user
       success(@serializer.render_as_hash(loaded), status: 201)
-    end
-
-    StepFailure = Class.new(StandardError) do
-      attr_reader :result
-
-      def initialize(result)
-        @result = result
-        super(result.errors.join(','))
-      end
-    end
-
-    def run_step!(result)
-      raise StepFailure, result if result.failure?
-
-      result.data
     end
 
     def validate_optional_study_group

@@ -23,7 +23,7 @@ class AccountsController < Controller
     render_service(
       Accounts::ResetPasswordService.call(
         id: id,
-        password: payload['password']
+        password: payload['password'].to_s
       )
     )
   end

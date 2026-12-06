@@ -1,7 +1,26 @@
 module Accounts
   # Resets an account password and revokes active devices so the next login requires enrollment.
   class ResetPasswordService < Service
-    # TODO: move min_length default to centralized config
+    # TODO: Configure default password via environment/settings later
+    def self.call(
+      id:,
+      password: nil,
+      min_length: 8,
+      default_password: 'password123',
+      user_model: User,
+      device_model: Device,
+      db: DB
+    )
+      new(
+        id: id,
+        password: password.nil? ? default_password : password,
+        min_length: min_length,
+        user_model: user_model,
+        device_model: device_model,
+        db: db
+      ).call
+    end
+
     def initialize(id:, password:, min_length: 8, user_model: User, device_model: Device, db: DB)
       @id           = id
       @password     = password

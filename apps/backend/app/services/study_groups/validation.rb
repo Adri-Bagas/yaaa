@@ -1,7 +1,7 @@
 module StudyGroups
   # Shared attribute validation for creating and updating study groups.
   module Validation
-    # TODO(tech-debt): move GRADE_RANGE constant to centralized config
+    # TODO: Tech debt - move constant out of service layer later
     GRADE_RANGE = (1..12).freeze
 
     private
