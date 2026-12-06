@@ -1,4 +1,4 @@
-require "securerandom" 
+require "securerandom"
 
 module Helpers
   class TokenStore
@@ -10,6 +10,7 @@ module Helpers
       def consume_enrollment(token)        = new.consume_enrollment(token)
       def store_challenge(uid, user_id)    = new.store_challenge(uid, user_id)
       def consume_challenge(uid)           = new.consume_challenge(uid)
+      def claim_request_nonce(uid, nonce, ttl:) = new.claim_request_nonce(uid, nonce, ttl: ttl)
     end
 
     def initialize(pool = REDIS)
@@ -24,6 +25,7 @@ module Helpers
 
     def consume_enrollment(token)
       return nil if token.to_s.empty?
+
       @pool.with { |r| r.getdel("enroll_token:#{token}") }
     end
 
@@ -36,6 +38,13 @@ module Helpers
     def consume_challenge(device_uid)
       raw = @pool.with { |r| r.getdel("login_challenge:#{device_uid}") }
       raw&.split(":", 2)
+    end
+
+    # Atomically claims a client nonce. Returns true for the first use and
+    # false when the same nonce was already used.
+    def claim_request_nonce(device_uid, nonce, ttl:)
+      key = "request_nonce:#{device_uid}:#{nonce}"
+      @pool.with { |r| r.set(key, "1", nx: true, ex: Integer(ttl)) }
     end
   end
 end

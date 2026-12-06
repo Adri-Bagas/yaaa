@@ -70,6 +70,70 @@ seconds and is also single-use.
 The helper writes `.device-key.json` (git-ignored). It contains the demo private
 key, so do not commit or share it.
 
+## Signed student writes
+
+These two requests now need an Ed25519 proof from the bound device in addition
+to the bearer token:
+
+- `POST /attendances`
+- `POST /attendance-requests`
+
+Send three headers:
+
+```text
+X-Device-Timestamp: <unix seconds>
+X-Device-Nonce: <random 16-128 chars, A-Z a-z 0-9 _ ->
+X-Device-Signature: <base64 Ed25519 signature>
+```
+
+The signature covers this string, joined with `\n` and no trailing newline:
+
+```text
+yaaa-request-v1
+POST
+<action>
+<device_id>
+<timestamp>
+<nonce>
+<content_sha256>
+```
+
+| Request | Action |
+|---|---|
+| Check In | `attendance.check_in` |
+| Submit Request | `attendance_request.create` |
+
+`content_sha256`:
+
+- Check In: SHA-256 of the exact JSON body bytes you send.
+- Submit Request: SHA-256 of canonical UTF-8 JSON in this key order:
+
+```json
+{"kind":"...","start_date":"...","end_date":"...","reason":"...","file_name":"...","file_type":"...","file_sha256":"..."}
+```
+
+Missing values are `""`. With no file, `file_sha256` is `""`.
+
+Nonces are single-use for 60 seconds. If a submit fails, sign again with a new
+timestamp and nonce. Replaying the same signed request returns
+`409 request_replayed`. The timestamp must be within 30 seconds of the server.
+
+Generate the headers from the helper:
+
+```sh
+# Check In: prints the exact JSON body and the three headers
+node scripts/device-flow.mjs sign-checkin 1
+node scripts/device-flow.mjs sign-checkin 1 -6.1754 106.8272 10
+
+# Submit Request: prints the canonical digest, headers and form values
+node scripts/device-flow.mjs sign-request excused 2026-12-05 "Sakit demam"
+node scripts/device-flow.mjs sign-request sick 2026-12-05 "Demam" --end=2026-12-06 --file=surat.pdf
+```
+
+Send the check-in body exactly as printed; reformatting it invalidates the
+signature. Copy the three printed headers into the Bruno environment variables
+`sign_timestamp`, `sign_nonce` and `sign_signature`.
+
 ## User endpoints
 
 All user endpoints need a valid JWT. Reads are open to any logged-in account;

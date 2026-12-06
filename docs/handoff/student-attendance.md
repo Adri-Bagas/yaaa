@@ -1,7 +1,8 @@
-# Student attendance handoff — Phase A to D
+# Student attendance handoff — Phase A to E
 
 Status: **Phase A (pure core + Redis cache), Phase B (read endpoints), Phase C
-(check-in) and Phase D (excused/sick requests) are done.**
+(check-in), Phase D (excused/sick requests) and Phase E (signed student writes)
+are done.**
 
 No migrations were added. The existing schema covers these endpoints.
 
@@ -41,6 +42,18 @@ No migrations were added. The existing schema covers these endpoints.
 |---|---|---|
 | `GET /api/attendance-requests` | `Attendances::RequestListService` | `AttendanceRequestController#index` |
 | `POST /api/attendance-requests` | `Attendances::RequestCreateService` | `AttendanceRequestController#create` |
+
+### Phase E — signed student writes
+
+| File | Purpose |
+|---|---|
+| `apps/backend/lib/helpers/request_signature.rb` | Verify action, device, timestamp, nonce and content digest |
+| `apps/backend/lib/helpers/token_store.rb` | Atomic `SET NX EX` nonce claim |
+| `apps/backend/app/services/attendances/request_signature.rb` | Canonical multipart content digest |
+| `apps/backend/app/controllers/controller.rb` | Raw-body cache and `verify_signed_request!` |
+| `apps/backend/app/controllers/attendance_controller.rb` | Check-in signature enforcement |
+| `apps/backend/app/controllers/attendance_request_controller.rb` | Request signature enforcement |
+| `apps/backend/app/services/attendances/request_file_store.rb` | File SHA-256 helper for signing |
 
 Routes: `routes/schedule_routes.rb`, `routes/attendance_routes.rb`,
 `routes/attendance_request_routes.rb`.
@@ -202,6 +215,62 @@ teacher file streaming will use the basename server-side.
 Success returns `201` with the same request object. New rows are
 `request_status = on_review`, `status = kind`.
 
+## Signed student writes (enforced)
+
+`POST /api/attendances` and `POST /api/attendance-requests` require an Ed25519
+proof from the bound device, in addition to the JWT. GET endpoints stay
+JWT-only. There is no schema change: the server already stores
+`user_devices.public_key`.
+
+Headers:
+
+| Header | Value |
+|---|---|
+| `X-Device-Timestamp` | Unix seconds, within 30 seconds of the server clock |
+| `X-Device-Nonce` | Client-generated random value, 16-128 chars of `A-Z a-z 0-9 _ -` |
+| `X-Device-Signature` | Base64 Ed25519 signature |
+
+Signed payload, joined with `\n`, no trailing newline:
+
+```text
+yaaa-request-v1
+POST
+<action>
+<device_uid>
+<timestamp>
+<nonce>
+<content_sha256>
+```
+
+Actions:
+
+| Endpoint | Action |
+|---|---|
+| `POST /api/attendances` | `attendance.check_in` |
+| `POST /api/attendance-requests` | `attendance_request.create` |
+
+`content_sha256` is lowercase hex:
+
+- Check-in: SHA-256 of the exact raw JSON body bytes. The client must sign the
+  same string it sends; do not reformat it after signing.
+- Request: SHA-256 of this canonical UTF-8 JSON, in this key order. Missing
+  values are `""`; no file means `file_sha256` is `""`:
+
+```json
+{"kind":"excused","start_date":"2026-12-05","end_date":"2026-12-06","reason":"...","file_name":"surat.pdf","file_type":"application/pdf","file_sha256":"<hex>"}
+```
+
+The backend reads and rewinds the uploaded temp file to compute
+`file_sha256`, then the normal save path reads it again.
+
+Replay protection: after a valid signature the backend atomically claims
+`request_nonce:<device_uid>:<nonce>` in Redis with `SET NX EX 60`. A second use
+returns `409 request_replayed`, even when the first attempt failed in the
+service. A failed submit must be signed again with a new nonce and timestamp.
+If Redis is down, the request fails closed with `503`.
+
+Signature checking happens after `authorize!` and before the domain service.
+
 ## Error codes used so far
 
 All service errors keep the existing `{ "errors": ["code"] }` shape.
@@ -230,6 +299,13 @@ All service errors keep the existing `{ "errors": ["code"] }` shape.
 | `file_too_large` | 422 | File is over 5 MB |
 | `file_upload_failed` | 422 | The file could not be written to disk |
 | `request_invalid` | 422 | Database validation rejected the request row |
+| `signature_required` | 401 | One of the three signed headers is missing |
+| `invalid_timestamp` | 422 | Timestamp is not an integer |
+| `stale_timestamp` | 401 | Timestamp is outside the 30 second window |
+| `invalid_nonce` | 422 | Nonce is shorter than 16 chars or contains bad characters |
+| `invalid_signature` | 401 | Bad key, bad signature, changed action or changed content digest |
+| `request_replayed` | 409 | Nonce already claimed |
+| `signature_verification_unavailable` | 503 | Redis failed during nonce claiming; fail closed |
 
 ## Constants and defaults
 
@@ -246,6 +322,9 @@ All service errors keep the existing `{ "errors": ["code"] }` shape.
 | `Schedules::DetailService::RECENT_LIMIT` | `3` | Recent meetings on the detail screen |
 | `Attendances::RequestCreateService::MAX_REASON_LENGTH` | `500` | Maximum request reason length |
 | `Attendances::RequestFileStore::MAX_BYTES` | `5_242_880` | 5 MB proof-file limit |
+| `Helpers::RequestSignature::CLOCK_SKEW` | `30` | Allowed timestamp difference in seconds |
+| `Helpers::RequestSignature::NONCE_TTL` | `60` | Redis nonce lifetime in seconds |
+| `Helpers::RequestSignature::MAX_NONCE_LENGTH` | `128` | Maximum accepted nonce length |
 
 `ROOM_GEO_TTL` is in seconds. The default is 24 hours. `0` means no expiry.
 `ROOM_GEO_TTL=0` is fine when you trust the model hooks and boot warm.
@@ -282,9 +361,9 @@ using model instances, not dataset updates.
 
 ## Verification done
 
-- `bundle exec rake test` → **88 runs, 266 assertions, 0 failures**.
+- `bundle exec rake test` → **103 runs, 313 assertions, 0 failures**.
   DB-backed tests run against the real Postgres `yaaa_test` database and roll
-  back each test in a transaction.
+  back each test in a transaction. Redis tests use database 15.
 - `bundle exec rake geo:warm` → `Warmed 2 room(s).`
 - Redis: `yaaa:geo:rooms` contains `room:1`; `yaaa:room:1` has
   `{"room_id":1,"radius":50.0,"latitude":-6.1754,"longitude":106.8272,"has_location":true}`
@@ -332,6 +411,8 @@ using model instances, not dataset updates.
 | `test/student_serializers_test.rb` | Today lesson, schedule summary, Sunday `0`, ISO `check_in_time`, nested attendance |
 | `test/check_in_service_test.rb` | Present/late, closed window, wrong day/group, duplicates, missing student/schedule, room with and without a point, inaccurate/outside fix, Redis fallback, unique-constraint race |
 | `test/attendance_request_test.rb` | Create/list services, date and reason rules, file errors, upload cleanup, serializer shape, file-store save/delete/type/size |
+| `test/request_signature_test.rb` | Timestamp, nonce format, wrong key/action/content digest, stale request, replay |
+| `test/request_signature_http_test.rb` | Enforced headers on both endpoints, tampered JSON body, tampered file, replayed failed request, multipart success |
 
 Run one file with `ruby test/<name>_test.rb`, or all with `bundle exec rake test`.
 
@@ -360,6 +441,9 @@ when that loader lands.
 | `MAX_BYTES` | `app/services/attendances/request_file_store.rb` | `5 * 1024 * 1024` |
 | `TYPES` | `app/services/attendances/request_file_store.rb` | `.pdf`, `.jpg`, `.jpeg`, `.png` |
 | `RECENT_LIMIT` | `app/services/schedules/detail_service.rb` | `3` |
+| `CLOCK_SKEW` | `lib/helpers/request_signature.rb` | `30` seconds |
+| `NONCE_TTL` | `lib/helpers/request_signature.rb` | `60` seconds |
+| `MAX_NONCE_LENGTH` | `lib/helpers/request_signature.rb` | `128` |
 
 Related config debt: `ROOM_GEO_TTL` and `UPLOAD_DIR` are env vars today. Keep
 secrets in env, but move tunable runtime values into `configs` when the loader
