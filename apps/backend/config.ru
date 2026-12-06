@@ -19,6 +19,14 @@ loader.setup
 
 require_relative 'app'
 
+# Rebuild the room geo index from Postgres on boot. Non-fatal: the app must
+# start even when Redis is down, and cache-aside fills entries on first use.
+begin
+  Helpers::RoomGeoCache.warm!
+rescue StandardError => e
+  warn "[room-geo] warm failed: #{e.class}: #{e.message}"
+end
+
 use Rack::Cors do
   allow do
     origins '*' # Restrict to specific origins in production
@@ -35,6 +43,9 @@ if ENV.fetch("RACK_ENV") == "production"
   AuthRoutes.freeze
   RoleRoutes.freeze
   UserRoutes.freeze
+  ScheduleRoutes.freeze
+  AttendanceRoutes.freeze
+  AttendanceRequestRoutes.freeze
 
   run App.freeze.app
 else
