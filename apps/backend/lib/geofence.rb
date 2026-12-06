@@ -13,8 +13,8 @@ class Geofence
       delta_lat = to_radians(latitude_b - latitude_a)
       delta_lon = to_radians(longitude_b - longitude_a)
 
-      a = Math.sin(delta_lat / 2)**2 +
-          Math.cos(lat1) * Math.cos(lat2) * Math.sin(delta_lon / 2)**2
+      a = (Math.sin(delta_lat / 2)**2) +
+          (Math.cos(lat1) * Math.cos(lat2) * (Math.sin(delta_lon / 2)**2))
       EARTH_RADIUS_METERS * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
     end
 

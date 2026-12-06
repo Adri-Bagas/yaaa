@@ -1,4 +1,4 @@
-require 'blueprinter'
+require "blueprinter"
 
 # Serializer for User model
 class UserSerializer < Blueprinter::Base

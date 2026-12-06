@@ -27,6 +27,7 @@ module Auth
 
       user_id, nonce = Helpers::TokenStore.consume_challenge(@device_id)
       return failure("invalid_or_expired_nonce", status: 401) unless nonce
+
       user_id = user_id.to_i
 
       device = Device.active.where(user_id: user_id, uid: @device_id).first

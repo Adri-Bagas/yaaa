@@ -9,10 +9,10 @@ module Roles
 
     def perform
       user = User.active.where(id: @user_id).first
-      return failure('user_not_found', status: 404) unless user
+      return failure("user_not_found", status: 404) unless user
 
       role = Role.where(name: @role_name).first
-      return failure('role_not_found', status: 404) unless role
+      return failure("role_not_found", status: 404) unless role
 
       UserRole.find_or_create(user_id: user.id, role_id: role.id)
 

@@ -1,5 +1,5 @@
-require_relative 'test_helper'
-require 'json'
+require_relative "test_helper"
+require "json"
 
 class RoomGeoCacheTest < PostgresTest
   class FakeRedis
@@ -52,10 +52,10 @@ class RoomGeoCacheTest < PostgresTest
       commands << args
 
       case args[0]
-      when 'GEOADD'
+      when "GEOADD"
         _, key, longitude, latitude, member = args
         geo[key][member] = [longitude.to_f, latitude.to_f]
-      when 'GEOSEARCH'
+      when "GEOSEARCH"
         # GEOSEARCH key FROMLONLAT lon lat BYRADIUS radius m WITHDIST
         _, key, _, longitude, latitude, _, radius = args
         geo[key].filter_map do |member, (member_lon, member_lat)|
@@ -80,7 +80,7 @@ class RoomGeoCacheTest < PostgresTest
 
   class BrokenPool
     def with
-      raise IOError, 'redis down'
+      raise IOError, "redis down"
     end
   end
 
@@ -93,7 +93,7 @@ class RoomGeoCacheTest < PostgresTest
   end
 
   def test_parses_postgres_point
-    assert_equal [106.8272, -6.1754], @cache.parse_point('(106.8272,-6.1754)')
+    assert_equal [106.8272, -6.1754], @cache.parse_point("(106.8272,-6.1754)")
     assert_equal [nil, nil], @cache.parse_point(nil)
   end
 
@@ -105,9 +105,9 @@ class RoomGeoCacheTest < PostgresTest
     assert_equal "room:#{@room.id}", @redis.geo[Helpers::RoomGeoCache::GEO_KEY].keys.first
 
     payload = JSON.parse(@redis.strings["yaaa:room:#{@room.id}"])
-    assert_equal 106.8272, payload['longitude']
-    assert_equal(-6.1754, payload['latitude'])
-    assert_equal true, payload['has_location']
+    assert_equal 106.8272, payload["longitude"]
+    assert_equal(-6.1754, payload["latitude"])
+    assert_equal true, payload["has_location"]
   end
 
   def test_upsert_without_location_removes_stale_geo_member
@@ -117,7 +117,7 @@ class RoomGeoCacheTest < PostgresTest
 
     refute @redis.geo[Helpers::RoomGeoCache::GEO_KEY].key?("room:#{@room.id}")
     payload = JSON.parse(@redis.strings["yaaa:room:#{@room.id}"])
-    assert_equal false, payload['has_location']
+    assert_equal false, payload["has_location"]
   end
 
   def test_upsert_of_soft_deleted_room_removes_cache
@@ -199,7 +199,7 @@ class RoomGeoCacheTest < PostgresTest
     cache = Helpers::RoomGeoCache.new(@pool, ttl: 0)
     cache.upsert(@room)
 
-    assert @redis.commands.any? { |command| command[0] == :set }
-    refute @redis.commands.any? { |command| command[0] == :setex }
+    assert(@redis.commands.any? { |command| command[0] == :set })
+    refute(@redis.commands.any? { |command| command[0] == :setex })
   end
 end

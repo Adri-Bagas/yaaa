@@ -1,4 +1,4 @@
-require 'json'
+require "json"
 
 module Helpers
   # Redis-backed room location cache. Metadata lives in a normal string key;
@@ -11,8 +11,8 @@ module Helpers
   class RoomGeoCache
     # TECH DEBT(configs): cache keys, TTL, radius and accuracy limits are
     # hardcoded; the configs table should own the tunable values.
-    GEO_KEY = 'yaaa:geo:rooms'.freeze
-    META_KEY_PREFIX = 'yaaa:room:'.freeze
+    GEO_KEY = "yaaa:geo:rooms".freeze
+    META_KEY_PREFIX = "yaaa:room:".freeze
     DEFAULT_TTL = 86_400
     DEFAULT_RADIUS = 50.0
     MAX_ACCURACY_METERS = 100.0
@@ -61,7 +61,7 @@ module Helpers
 
     def initialize(pool = nil, ttl: nil)
       @pool = pool || REDIS
-      @ttl = ttl.nil? ? Integer(ENV.fetch('ROOM_GEO_TTL', DEFAULT_TTL)) : Integer(ttl)
+      @ttl = ttl.nil? ? Integer(ENV.fetch("ROOM_GEO_TTL", DEFAULT_TTL)) : Integer(ttl)
     end
 
     # Rebuild the whole GEO set from active rooms. Returns the number of rooms
@@ -81,7 +81,7 @@ module Helpers
           temporary = "#{GEO_KEY}:warming:#{Process.pid}:#{object_id}"
           redis.del(temporary)
           members.each do |meta|
-            redis.call('GEOADD', temporary, meta.longitude, meta.latitude, member(meta.room_id))
+            redis.call("GEOADD", temporary, meta.longitude, meta.latitude, member(meta.room_id))
           end
 
           if members.any?
@@ -123,7 +123,7 @@ module Helpers
         redis.pipelined do
           write_meta(redis, meta)
           if meta.has_location?
-            redis.call('GEOADD', GEO_KEY, meta.longitude, meta.latitude, member(meta.room_id))
+            redis.call("GEOADD", GEO_KEY, meta.longitude, meta.latitude, member(meta.room_id))
           else
             redis.zrem(GEO_KEY, member(meta.room_id))
           end
@@ -160,10 +160,10 @@ module Helpers
 
       search_radius = meta.radius + acc
       rows = @pool.with do |redis|
-        redis.call('GEOSEARCH', GEO_KEY,
-                   'FROMLONLAT', lon, lat,
-                   'BYRADIUS', search_radius, 'm',
-                   'WITHDIST')
+        redis.call("GEOSEARCH", GEO_KEY,
+                   "FROMLONLAT", lon, lat,
+                   "BYRADIUS", search_radius, "m",
+                   "WITHDIST")
       end
 
       hit = Array(rows).find { |row| Array(row).first.to_s == member(meta.room_id) }
@@ -173,8 +173,8 @@ module Helpers
       distance - acc <= meta.radius ? :inside : :outside
     rescue ArgumentError, TypeError
       :invalid_location
-    rescue StandardError => error
-      raise unless unavailable_error?(error)
+    rescue StandardError => e
+      raise unless unavailable_error?(e)
 
       # Redis or the database is unavailable. The caller falls back to the
       # local haversine check with the room it already loaded.
@@ -237,11 +237,11 @@ module Helpers
     def decode(raw)
       data = JSON.parse(raw)
       Meta.new(
-        room_id: data['room_id'],
-        radius: data['radius'].to_f,
-        latitude: data['latitude'],
-        longitude: data['longitude'],
-        has_location: data['has_location'] == true
+        room_id: data["room_id"],
+        radius: data["radius"].to_f,
+        latitude: data["latitude"],
+        longitude: data["longitude"],
+        has_location: data["has_location"] == true
       )
     rescue JSON::ParserError, TypeError
       nil

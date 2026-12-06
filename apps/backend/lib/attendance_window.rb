@@ -72,6 +72,6 @@ class AttendanceWindow
   def status_at(time)
     return unless state_at(time) == :open
 
-    time < starts_at ? 'present' : 'late'
+    time < starts_at ? "present" : "late"
   end
 end

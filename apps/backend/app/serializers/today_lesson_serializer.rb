@@ -1,4 +1,4 @@
-require 'blueprinter'
+require "blueprinter"
 
 # JSON shape for one lesson on the student's today screen.
 class TodayLessonSerializer < Blueprinter::Base
@@ -19,11 +19,11 @@ class TodayLessonSerializer < Blueprinter::Base
   end
 
   field :start_time do |item|
-    item[:schedule].start_time.strftime('%H:%M')
+    item[:schedule].start_time.strftime("%H:%M")
   end
 
   field :end_time do |item|
-    item[:schedule].end_time.strftime('%H:%M')
+    item[:schedule].end_time.strftime("%H:%M")
   end
 
   field :window do |item|

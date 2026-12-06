@@ -25,7 +25,7 @@ module Users
 
     # True when the user is the only active account holding the admin role.
     def last_admin?(user)
-      admin_role = Role.where(name: 'admin').first
+      admin_role = Role.where(name: "admin").first
       return false unless admin_role
 
       other_admins = User.active

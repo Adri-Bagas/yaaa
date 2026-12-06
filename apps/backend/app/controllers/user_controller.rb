@@ -13,7 +13,7 @@ class UserController < Controller
     authenticate!
 
     user = find_user(id)
-    return halt_error(404, 'user_not_found') unless user
+    return halt_error(404, "user_not_found") unless user
 
     json_response({ user: UserSerializer.render_as_hash(user) })
   end
@@ -27,7 +27,7 @@ class UserController < Controller
       teacher: :homeroom_groups,
       student: { student_enrollments: :study_group }
     ).where(id: current_user.id).first
-    return halt_error(404, 'user_not_found') unless user
+    return halt_error(404, "user_not_found") unless user
 
     access_scope = Helpers::AccessScope.new(user)
     json_response({ user: MeSerializer.render_as_hash(user, access_scope: access_scope) })
@@ -35,14 +35,14 @@ class UserController < Controller
 
   # POST /api/users
   def create
-    authorize!('admin')
+    authorize!("admin")
     payload = parse_json_object
 
     result = Users::CreateService.call(
-      name:     payload['name'],
-      email:    payload['email'],
-      password: payload['password'],
-      roles:    payload['roles']
+      name: payload["name"],
+      email: payload["email"],
+      password: payload["password"],
+      roles: payload["roles"]
     )
     render_user(result)
   end
@@ -52,11 +52,11 @@ class UserController < Controller
     authenticate!
 
     user = find_user(id)
-    return halt_error(404, 'user_not_found') unless user
+    return halt_error(404, "user_not_found") unless user
 
     result = Users::UpdateService.call(
-      actor:      current_user,
-      user:       user,
+      actor: current_user,
+      user: user,
       attributes: parse_json_object
     )
     render_user(result)
@@ -67,8 +67,8 @@ class UserController < Controller
     authenticate!
 
     result = Users::UpdateService.call(
-      actor:      current_user,
-      user:       current_user,
+      actor: current_user,
+      user: current_user,
       attributes: parse_json_object
     )
     render_user(result)
@@ -76,10 +76,10 @@ class UserController < Controller
 
   # DELETE /api/users/:id
   def destroy(id = params[:id])
-    authorize!('admin')
+    authorize!("admin")
 
     user = find_user(id)
-    return halt_error(404, 'user_not_found') unless user
+    return halt_error(404, "user_not_found") unless user
 
     result = Users::DeactivateService.call(actor: current_user, user: user)
     render_user(result)
@@ -90,14 +90,14 @@ class UserController < Controller
     authenticate!
 
     user = find_user(id)
-    return halt_error(404, 'user_not_found') unless user
+    return halt_error(404, "user_not_found") unless user
 
     payload = parse_json_object
     result = Users::ChangePasswordService.call(
-      actor:            current_user,
-      user:             user,
-      current_password: payload['current_password'],
-      new_password:     payload['new_password']
+      actor: current_user,
+      user: user,
+      current_password: payload["current_password"],
+      new_password: payload["new_password"]
     )
     render_user(result)
   end

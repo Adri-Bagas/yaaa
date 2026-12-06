@@ -1,5 +1,5 @@
-require 'minitest/autorun'
-require_relative '../lib/geofence'
+require "minitest/autorun"
+require_relative "../lib/geofence"
 
 class GeofenceTest < Minitest::Test
   LAT = -6.1754

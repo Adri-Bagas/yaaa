@@ -1,4 +1,4 @@
-require 'date'
+require "date"
 
 module Attendances
   # Creates one excused/sick request for the logged-in student.
@@ -18,22 +18,22 @@ module Attendances
 
     def perform
       student = @user.student
-      return failure('student_profile_not_found', status: 403) unless student
+      return failure("student_profile_not_found", status: 403) unless student
 
-      kind = value('kind')
-      return failure('invalid_request_kind', status: 422) unless KINDS.include?(kind)
+      kind = value("kind")
+      return failure("invalid_request_kind", status: 422) unless KINDS.include?(kind)
 
-      start_date = parse_date(value('start_date'))
-      return failure('invalid_start_date', status: 422) unless start_date
+      start_date = parse_date(value("start_date"))
+      return failure("invalid_start_date", status: 422) unless start_date
 
-      raw_end_date = value('end_date')
+      raw_end_date = value("end_date")
       end_date = raw_end_date.empty? ? start_date : parse_date(raw_end_date)
-      return failure('invalid_end_date', status: 422) unless end_date
-      return failure('invalid_date_range', status: 422) if end_date < start_date
+      return failure("invalid_end_date", status: 422) unless end_date
+      return failure("invalid_date_range", status: 422) if end_date < start_date
 
-      reason = value('reason')
-      return failure('request_reason_required', status: 422) if reason.empty?
-      return failure('request_reason_too_long', status: 422) if reason.length > MAX_REASON_LENGTH
+      reason = value("reason")
+      return failure("request_reason_required", status: 422) if reason.empty?
+      return failure("request_reason_too_long", status: 422) if reason.length > MAX_REASON_LENGTH
 
       basename = @file_store.save(file)
       request = RequestAttendance.create(
@@ -42,7 +42,7 @@ module Attendances
         end_date: end_date,
         request_reason: reason,
         file_url: basename,
-        request_status: 'on_review',
+        request_status: "on_review",
         status: kind
       )
 
@@ -51,7 +51,7 @@ module Attendances
       failure(e.code, status: 422)
     rescue Sequel::ValidationFailed
       @file_store.delete(basename) if basename
-      failure('request_invalid', status: 422)
+      failure("request_invalid", status: 422)
     rescue StandardError
       @file_store.delete(basename) if basename
       raise
@@ -62,7 +62,7 @@ module Attendances
     end
 
     def file
-      @params['file']
+      @params["file"]
     end
 
     def parse_date(raw)

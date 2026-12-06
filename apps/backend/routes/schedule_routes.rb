@@ -8,7 +8,7 @@ class ScheduleRoutes < Roda
     controller = ScheduleController.new(r, response, r.params)
 
     # GET /api/schedules/today
-    r.get 'today' do
+    r.get "today" do
       controller.today
     end
 

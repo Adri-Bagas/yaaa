@@ -7,17 +7,17 @@ class AuthRoutes < Roda
     controller = AuthController.new(r, response, r.params)
 
     # POST /api/auth/login
-    r.post 'login' do
+    r.post "login" do
       controller.login
     end
 
     # POST /api/auth/verify
-    r.post 'verify' do
+    r.post "verify" do
       controller.verify
     end
 
     # /api/auth/devices
-    r.on 'devices' do
+    r.on "devices" do
       # POST /api/auth/devices
       r.post do
         controller.enroll_device

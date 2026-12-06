@@ -9,7 +9,7 @@ module Attendances
 
     def perform
       student = @user.student
-      return failure('student_profile_not_found', status: 403) unless student
+      return failure("student_profile_not_found", status: 403) unless student
 
       records = Attendance.active
                           .where(student_id: student.id)

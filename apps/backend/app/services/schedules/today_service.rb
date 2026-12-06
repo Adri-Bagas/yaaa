@@ -10,7 +10,7 @@ module Schedules
 
     def perform
       student = @user.student
-      return failure('student_profile_not_found', status: 403) unless student
+      return failure("student_profile_not_found", status: 403) unless student
 
       group = student.current_study_group
       return success([], status: 200) unless group

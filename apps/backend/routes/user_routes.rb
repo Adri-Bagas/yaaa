@@ -6,14 +6,14 @@ class UserRoutes < Roda
 
   route do |r|
     # /api/users/me
-    r.on 'me' do
+    r.on "me" do
       r.get { UserController.new(r, response).me }
       r.patch { UserController.new(r, response).update_me }
       r.put { UserController.new(r, response).update_me }
     end
 
     # PATCH /api/users/:id/password
-    r.patch Integer, 'password' do |id|
+    r.patch Integer, "password" do |id|
       UserController.new(r, response, id: id).change_password
     end
 

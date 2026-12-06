@@ -9,7 +9,7 @@ module Schedules
 
     def perform
       student = @user.student
-      return failure('student_profile_not_found', status: 403) unless student
+      return failure("student_profile_not_found", status: 403) unless student
 
       group = student.current_study_group
       return success([], status: 200) unless group
@@ -18,7 +18,7 @@ module Schedules
                           .where(study_group_id: group.id)
                           .eager(:subject, :room, :teacher)
                           .all
-                          .sort_by { |schedule| [schedule.day_of_week % 7, schedule.start_time.strftime('%H:%M')] }
+                          .sort_by { |schedule| [schedule.day_of_week % 7, schedule.start_time.strftime("%H:%M")] }
 
       records = Attendance.active
                           .where(student_id: student.id, schedule_id: schedules.map(&:id))

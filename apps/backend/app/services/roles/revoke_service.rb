@@ -9,13 +9,13 @@ module Roles
 
     def perform
       user = User.active.where(id: @user_id).first
-      return failure('user_not_found', status: 404) unless user
+      return failure("user_not_found", status: 404) unless user
 
       role = Role.where(name: @role_name).first
-      return failure('role_not_found', status: 404) unless role
+      return failure("role_not_found", status: 404) unless role
 
       deleted = UserRole.where(user_id: user.id, role_id: role.id).delete
-      return failure('user_does_not_have_role', status: 404) if deleted.zero?
+      return failure("user_does_not_have_role", status: 404) if deleted.zero?
 
       success({ user_id: user.id, roles: user.reload.role_names }, status: 200)
     end

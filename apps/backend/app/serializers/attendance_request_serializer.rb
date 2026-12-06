@@ -1,5 +1,5 @@
-require 'date'
-require 'blueprinter'
+require "date"
+require "blueprinter"
 
 # JSON shape shared by the student request list and the teacher review screens.
 class AttendanceRequestSerializer < Blueprinter::Base

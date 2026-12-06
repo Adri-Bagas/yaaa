@@ -2,7 +2,7 @@
 class ScheduleController < Controller
   # GET /api/schedules/today
   def today
-    authorize!('student')
+    authorize!("student")
 
     result = Schedules::TodayService.call(user: current_user)
     return render_service(result) if result.failure?
@@ -12,7 +12,7 @@ class ScheduleController < Controller
 
   # GET /api/schedules
   def index
-    authorize!('student')
+    authorize!("student")
 
     result = Schedules::ListService.call(user: current_user)
     return render_service(result) if result.failure?
@@ -22,7 +22,7 @@ class ScheduleController < Controller
 
   # GET /api/schedules/:id
   def show(id)
-    authorize!('student')
+    authorize!("student")
 
     result = Schedules::DetailService.call(user: current_user, schedule_id: id)
     return render_service(result) if result.failure?
