@@ -31,6 +31,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .idea
 .zed
 .opencode
+.vscode
 
 # Finder (MacOS) folder config
 .DS_Store
@@ -53,3 +54,4 @@ build
 # The content is only graphify inside
 AGENTS.md
 graphify-out
+

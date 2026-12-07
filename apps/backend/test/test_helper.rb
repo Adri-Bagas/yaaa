@@ -60,16 +60,16 @@ REDIS.with { |redis| redis.flushdb }
 Sequel.extension :migration
 Sequel::Migrator.run(DB, File.expand_path("../db/migrations", __dir__))
 
-require_relative "../app/services/service"
-require_relative "../app/services/users/role_assignment"
-Dir[File.expand_path("../app/models/*.rb", __dir__)].sort.each { |file| require file }
-Dir[File.expand_path("../app/serializers/*.rb", __dir__)].sort.each { |file| require file }
-Dir[File.expand_path("../app/services/**/*.rb", __dir__)].sort.each do |file|
-  next if file.end_with?("/service.rb", "/role_assignment.rb")
+require "zeitwerk"
 
-  require file
+# Mirror config.ru so tests and production resolve constants the same way.
+# In particular, modules that are included (Lookup, Validation, Attributes)
+# no longer depend on alphabetical require order.
+loader = Zeitwerk::Loader.new
+%w[app/controllers app/models app/serializers app/services lib routes].each do |dir|
+  loader.push_dir(File.expand_path("../#{dir}", __dir__))
 end
-Dir[File.expand_path("../lib/**/*.rb", __dir__)].sort.each { |file| require file }
+loader.setup
 
 module TestFixtures
   def point(longitude, latitude)
@@ -214,10 +214,12 @@ module TestFixtures
 end
 
 # Every DB-backed test runs inside a transaction that is always rolled back.
+# auto_savepoint lets a service's own DB.transaction roll back to a savepoint
+# instead of leaking Sequel::Rollback into Minitest.
 class PostgresTest < Minitest::Test
   include TestFixtures
 
   def run
-    DB.transaction(rollback: :always) { super }
+    DB.transaction(rollback: :always, auto_savepoint: true) { super }
   end
 end

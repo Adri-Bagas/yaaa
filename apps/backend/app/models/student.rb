@@ -1,6 +1,8 @@
 class Student < Sequel::Model
   plugin :timestamps
 
+  SEARCH_COLUMNS = %i[name local_student_id national_student_id].freeze
+
   many_to_one :user
   one_to_many :student_enrollments
   one_to_many :attendances

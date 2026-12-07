@@ -24,7 +24,7 @@ You are continuing work on **HadirKu**, a per-lesson school attendance app for I
   - a controller extending `Controller`;
   - a service object for anything with rules, returning a `Result` struct;
   - Blueprinter serializers.
-  Tests are plain Minitest in `apps/backend/test/*_test.rb`, run with `ruby test/<file>`; CI runs every file. Pure logic gets a test; for DB-bound services, stub the models the way `test/create_attendance_request_service_test.rb` does.
+  Tests are plain Minitest in `apps/backend/test/*_test.rb`, run with `ruby test/<file>`; CI runs every file. Pure logic gets a test; DB-bound services subclass `PostgresTest` (`test/test_helper.rb`) so each test runs in a rolled-back transaction — see `test/attendance_request_test.rb`.
 - **Frontend:** SvelteKit SPA (Svelte 5 runes, `ssr = false`) inside Tauri, Tailwind v4. Tokens live in `src/app.css`.
   - API client: `src/lib/api.ts`.
   - Auth helpers: `src/lib/auth.ts` (`requireLogin`, `handleError`, `logout`).

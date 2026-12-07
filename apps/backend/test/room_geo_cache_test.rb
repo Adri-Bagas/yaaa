@@ -93,8 +93,8 @@ class RoomGeoCacheTest < PostgresTest
   end
 
   def test_parses_postgres_point
-    assert_equal [106.8272, -6.1754], @cache.parse_point('(106.8272,-6.1754)')
-    assert_equal [nil, nil], @cache.parse_point(nil)
+    assert_equal [106.8272, -6.1754], Helpers::RoomGeoCache.parse_point('(106.8272,-6.1754)')
+    assert_equal [nil, nil], Helpers::RoomGeoCache.parse_point(nil)
   end
 
   def test_upsert_writes_metadata_and_geo_member
