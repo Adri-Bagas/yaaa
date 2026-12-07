@@ -1,0 +1,18 @@
+{
+  "folders": [
+    { "name": "root", "path": "." },
+    { "name": "backend", "path": "apps/backend" },
+    { "name": "frontend", "path": "apps/frontend" }
+  ],
+  "settings": {
+    "rubyLsp.rubyVersionManager": {
+      "identifier": "mise"
+    },
+    "rust-analyzer.linkedProjects": [
+      "apps/frontend/src-tauri/Cargo.toml"
+    ],
+    "eslint.workingDirectories": [
+      { "mode": "auto" }
+    ]
+  }
+}

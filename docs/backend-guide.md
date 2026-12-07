@@ -175,7 +175,7 @@ These are plain Minitest files, one per class, run with `ruby test/<file>_test.r
 - **`SaveScheduleService.overlap?`**: back-to-back lessons are allowed.
 - **`AttendanceRecap`**: percent and threshold.
 
-Stub models with small fakes for services that touch the database, or run those tests against a test database.
+DB-bound services are tested against the test database: subclass `PostgresTest` from `test/test_helper.rb` so each test runs in a rolled-back transaction. Reserve small fakes for pure serializers and value objects.
 
 ## 8. Environment
 
