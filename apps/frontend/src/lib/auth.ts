@@ -1,9 +1,9 @@
 import { goto } from "$app/navigation";
-import { ApiError, session } from "./api";
+import { ApiError, client, session } from "./api";
 
 // Sends the user to /login when there is no session; returns false in that case.
 export function requireLogin() {
-  if (session.token) return true;
+  if (session.signedIn) return true;
   goto("/login", { replaceState: true });
   return false;
 }
@@ -14,7 +14,7 @@ export function handleError(e: unknown, setError: (message: string) => void) {
   else setError(e instanceof Error ? e.message : "Terjadi kesalahan");
 }
 
-export function logout() {
-  session.clear();
+export async function logout() {
+  await client.logout();
   goto("/login", { replaceState: true });
 }

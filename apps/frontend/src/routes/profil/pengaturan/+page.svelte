@@ -1,9 +1,7 @@
 <script lang="ts">
   import { logout } from "$lib/auth";
   import PageHeader from "$lib/PageHeader.svelte";
-  import { isDark, setDark } from "$lib/theme";
-
-  let dark = $state(isDark());
+  import { theme } from "$lib/theme.svelte";
 </script>
 
 <svelte:head><title>Pengaturan · HadirKu</title></svelte:head>
@@ -18,10 +16,10 @@
           <span class="block font-semibold">Mode gelap</span>
           <span class="block text-[13px] text-ink-3">Lebih nyaman di ruangan redup</span>
         </span>
-        <input type="checkbox" role="switch" bind:checked={dark} onchange={() => setDark(dark)} class="peer sr-only" />
+        <input type="checkbox" role="switch" bind:checked={theme.dark} class="peer sr-only" />
         <span
           aria-hidden="true"
-          class="flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action {dark ? 'justify-end bg-action' : 'bg-rule'}"
+          class="flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action {theme.dark ? 'justify-end bg-action' : 'bg-rule'}"
         >
           <span class="size-6 rounded-full bg-raised"></span>
         </span>

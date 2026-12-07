@@ -1,9 +1,9 @@
 <script lang="ts">
   import "../app.css";
-  import { isDark, setDark } from "$lib/theme";
+  import { theme } from "$lib/theme.svelte";
   let { children } = $props();
 
-  setDark(isDark());
+  theme.apply();
 
   // PWA: offline app shell for the browser build. Tauri ships its own files, so it needs no service worker.
   if (!import.meta.env.DEV && "serviceWorker" in navigator && !("__TAURI_INTERNALS__" in window)) {

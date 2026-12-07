@@ -1,9 +1,9 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { ApiError, getMe, session } from "$lib/api";
-  import { DeviceLoginError, loginDevice } from "$lib/device-login";
+  import { ApiError, client } from "$lib/api";
+  import { DeviceLoginError } from "$lib/device-login";
   import PageHeader from "$lib/PageHeader.svelte";
-  import { finishOnboarding } from "$lib/onboarding";
+  import { onboarding } from "$lib/onboarding";
   import { homeFor } from "$lib/roles";
 
   let email = $state("");
@@ -18,10 +18,8 @@
     error = "";
     loading = true;
     try {
-      const { token } = await loginDevice(email, password);
-      const user = await getMe(token);
-      session.save(token, user);
-      finishOnboarding();
+      const user = await client.login(email, password);
+      onboarding.finish();
       goto(homeFor(user.roles), { replaceState: true });
     } catch (e) {
       if (e instanceof DeviceLoginError) {

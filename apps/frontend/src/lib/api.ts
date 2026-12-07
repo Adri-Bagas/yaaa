@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+import { isTauri, session, type Session } from "./session.svelte";
+import { HttpTransport, TauriTransport, type Reply, type Transport } from "./transport";
 
 export type Role = "student" | "teacher" | "homeroom" | "admin" | "staff";
 export type User = { id: number; name: string; email: string; roles?: Role[] };
@@ -42,66 +43,70 @@ export type ClassSummary = {
 };
 export type ClassDetail = ClassSummary & { recent: Attendance[] };
 
-export const session = {
-  get token() {
-    return localStorage.getItem("token");
-  },
-  get user(): User | null {
-    return JSON.parse(localStorage.getItem("user") ?? "null");
-  },
-  save(token: string, user: User) {
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(user));
-  },
-  clear() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-  },
-};
-
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-function request(path: string, init: RequestInit) {
-  return fetch(BASE + path, {
-    ...init,
-    headers: {
-      // FormData sets its own multipart content-type
-      ...(init.body instanceof FormData ? {} : { "content-type": "application/json" }),
-      ...(session.token ? { authorization: `Bearer ${session.token}` } : {}),
-      ...init.headers,
-    },
-  });
+const ok = (status: number) => status >= 200 && status < 300;
+
+// One door to the backend. The transport decides how requests travel; the client handles errors and the session
+export class ApiClient {
+  constructor(
+    private transport: Transport,
+    private session: Session,
+  ) {}
+
+  #fail({ status, body }: Reply): never {
+    if (status === 401) this.session.clear();
+    if (status === 0) throw new ApiError(0, "Tidak bisa terhubung ke server. Periksa koneksimu lalu coba lagi");
+    const errors = (body as { errors?: unknown; error?: unknown } | null)?.errors ?? (body as { error?: unknown } | null)?.error;
+    const error = Array.isArray(errors) ? errors.join(", ") : errors;
+    throw new ApiError(status, typeof error === "string" ? error : "Terjadi kesalahan");
+  }
+
+  async request<T>(path: string, init: RequestInit = {}, token = this.session.token): Promise<T> {
+    const reply = await this.transport.send(path, init, token);
+    if (!ok(reply.status)) this.#fail(reply);
+    return reply.body as T;
+  }
+
+  // For authorised files (proof uploads, CSV exports): the token has to travel in a header, so links cannot point at them
+  async download(path: string): Promise<Blob> {
+    const reply = await this.transport.download(path, this.session.token);
+    if (!ok(reply.status) || !reply.file) this.#fail(reply);
+    return reply.file!;
+  }
+
+  async me(token = this.session.token): Promise<Me> {
+    const profile = await this.request<Me | { user: User }>("/users/me", {}, token);
+    const user = "user" in profile ? profile.user : profile;
+    return { student: null, teacher: null, ...user, roles: user.roles ?? [] };
+  }
+
+  async login(email: string, password: string): Promise<Me> {
+    const reply = await this.transport.login(email, password);
+    if (!ok(reply.status)) this.#fail(reply);
+    const token = (reply.body as { token?: string }).token ?? null;
+    const user = await this.me(token);
+    this.session.save(user, token);
+    return user;
+  }
+
+  async logout() {
+    await this.transport.logout();
+    this.session.clear();
+  }
 }
 
-async function fail(res: Response): Promise<never> {
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 401) session.clear();
-  const errors = body.errors ?? body.error;
-  const error = Array.isArray(errors) ? errors.join(", ") : errors;
-  throw new ApiError(res.status, error ?? "Terjadi kesalahan");
-}
+export { session };
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await request(path, init);
-  if (!res.ok) return fail(res);
-  return (await res.json().catch(() => ({}))) as T;
-}
+export const client = new ApiClient(
+  isTauri ? new TauriTransport() : new HttpTransport(import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"),
+  session,
+);
 
-export async function getMe(token?: string): Promise<Me> {
-  const profile = await api<Me | { user: User }>("/users/me", {
-    headers: token ? { authorization: `Bearer ${token}` } : undefined,
-  });
-  const user = "user" in profile ? profile.user : profile;
-  return { student: null, teacher: null, ...user, roles: user.roles ?? [] };
-}
-
-// For authorised files (proof uploads, CSV exports): the token has to travel in a header, so links cannot point at them
-export async function apiBlob(path: string): Promise<Blob> {
-  const res = await request(path, {});
-  if (!res.ok) return fail(res);
-  return res.blob();
-}
+export const api = <T>(path: string, init?: RequestInit) => client.request<T>(path, init);
+export const apiBlob = (path: string) => client.download(path);
+export const getMe = () => client.me();

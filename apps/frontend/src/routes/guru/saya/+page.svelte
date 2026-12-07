@@ -30,7 +30,7 @@
       .then((m) => {
         me = m;
         // Keep the stored roles fresh: a teacher may have become wali kelas since they logged in
-        if (session.token) session.save(session.token, { id: m.id, name: m.name, email: m.email, roles: m.roles });
+        session.save({ id: m.id, name: m.name, email: m.email, roles: m.roles });
       })
       .catch((e) => handleError(e, (m) => (error = m)));
   });
