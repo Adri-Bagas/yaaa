@@ -3,28 +3,15 @@ module Enrollments
   class UpdateService < Service
     include Lookup
 
-    def initialize(
-      attributes:,
-      id: nil,
-      student_model: Student,
-      study_group_model: StudyGroup,
-      enrollment_model: StudentEnrollment
-    )
-      @attributes        = attributes.is_a?(Hash) ? attributes : {}
-      @id                = id
-      @student_model     = student_model
-      @study_group_model = study_group_model
-      @enrollment_model  = enrollment_model
+    def initialize(attributes:, id: nil)
+      @attributes = attributes.is_a?(Hash) ? attributes : {}
+      @id         = id
     end
 
     private
 
     def perform
-      student, study_group, error = resolve_student_and_group(
-        @attributes,
-        student_model: @student_model,
-        study_group_model: @study_group_model
-      )
+      student, study_group, error = resolve_student_and_group(@attributes)
       return error if error
 
       enrollment = find_enrollment(student, study_group)
@@ -41,9 +28,9 @@ module Enrollments
 
     def find_enrollment(student, study_group)
       if @id
-        @enrollment_model.where(id: @id).first
+        StudentEnrollment.where(id: @id).first
       else
-        @enrollment_model.where(
+        StudentEnrollment.where(
           student_id: student.id,
           academic_year_id: study_group.academic_year_id
         ).first

@@ -3,24 +3,15 @@ module StudyGroups
   class UpdateService < Service
     include Validation
 
-    def initialize(
-      id:,
-      attributes:,
-      study_group_model: StudyGroup,
-      teacher_model: Teacher,
-      serializer: StudyGroupSerializer
-    )
-      @id                = id
-      @attributes        = attributes.is_a?(Hash) ? attributes : {}
-      @study_group_model = study_group_model
-      @teacher_model     = teacher_model
-      @serializer        = serializer
+    def initialize(id:, attributes:)
+      @id         = id
+      @attributes = attributes.is_a?(Hash) ? attributes : {}
     end
 
     private
 
     def perform
-      group = @study_group_model.active.where(id: @id).first
+      group = StudyGroup.active.where(id: @id).first
       return failure('study_group_not_found', status: 404) unless group
 
       if attr_present?(@attributes, 'academic_year_id')
@@ -28,12 +19,12 @@ module StudyGroups
         return failure('academic_year_fixed', status: 422) if posted_year_id != group.academic_year_id
       end
 
-      attrs, error = validate_common_attributes(@attributes, teacher_model: @teacher_model)
+      attrs, error = validate_common_attributes(@attributes)
       return error if error
 
-      duplicate = @study_group_model.where(name: attrs[:name], academic_year_id: group.academic_year_id)
-                                    .exclude(id: group.id)
-                                    .any?
+      duplicate = StudyGroup.where(name: attrs[:name], academic_year_id: group.academic_year_id)
+                            .exclude(id: group.id)
+                            .any?
       return failure('study_group_name_taken', status: 409) if duplicate
 
       group.update(
@@ -41,7 +32,7 @@ module StudyGroups
         grade_level: attrs[:grade_level],
         homeroom_teacher_id: attrs[:homeroom_teacher_id]
       )
-      success(@serializer.render_as_hash(group), status: 200)
+      success(StudyGroupSerializer.render_as_hash(group), status: 200)
     rescue Sequel::UniqueConstraintViolation
       failure('study_group_name_taken', status: 409)
     end

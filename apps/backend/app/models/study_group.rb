@@ -1,4 +1,6 @@
 class StudyGroup < Sequel::Model
+  GRADE_RANGE = (1..12).freeze
+
   plugin :timestamps
 
   many_to_one :academic_year

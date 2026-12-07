@@ -1,27 +1,22 @@
 module AcademicYears
   # Activates one academic year while deactivating all others atomically.
   class ActivateService < Service
-    def initialize(id:, model: AcademicYear, db: DB, serializer: AcademicYearSerializer)
-      @id         = id
-      @model      = model
-      @db         = db
-      @serializer = serializer
+    def initialize(id:)
+      @id = id
     end
 
     private
 
     def perform
-      academic_year = nil
+      academic_year = AcademicYear.where(id: @id).first
+      return failure('academic_year_not_found', status: 404) unless academic_year
 
-      @db.transaction do
-        academic_year = @model.where(id: @id).first
-        return failure('academic_year_not_found', status: 404) unless academic_year
-
-        @model.exclude(id: academic_year.id).update(is_active: false)
+      DB.transaction do
+        AcademicYear.exclude(id: academic_year.id).update(is_active: false)
         academic_year.update(is_active: true)
       end
 
-      success(@serializer.render_as_hash(academic_year), status: 200)
+      success(AcademicYearSerializer.render_as_hash(academic_year), status: 200)
     end
   end
 end

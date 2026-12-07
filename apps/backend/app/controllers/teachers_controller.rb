@@ -4,7 +4,7 @@ class TeachersController < Controller
   def index
     authorize!('admin')
 
-    dataset = Searchable.apply(Teacher.active, request.params['q'], Teacher::SEARCH_COLUMNS)
+    dataset = Helpers::Searchable.apply(Teacher.active, request.params['q'], Teacher::SEARCH_COLUMNS)
     teachers = dataset.eager(:user).order(:name).all
     return json_response([]) if teachers.empty?
 

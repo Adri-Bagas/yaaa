@@ -1,16 +1,7 @@
-require 'minitest/autorun'
-require 'sequel'
+require_relative '../test_helper'
 
-require_relative '../../app/services/service'
-require_relative '../../app/serializers/study_group_serializer'
-require_relative '../../app/serializers/group_student_serializer'
-require_relative '../../app/services/study_groups/validation'
-require_relative '../../app/services/study_groups/create_service'
-require_relative '../../app/services/study_groups/update_service'
-
-class StudyGroupsTest < Minitest::Test
+class StudyGroupsTest < PostgresTest
   FakeTeacher = Struct.new(:id, :name, :deleted_at, keyword_init: true)
-  FakeAcademicYear = Struct.new(:id, :year, :is_active, keyword_init: true)
   FakeEnrollment = Struct.new(:id, :status, :deleted_at, :student, keyword_init: true)
   FakeStudent = Struct.new(:id, :name, :local_student_id, keyword_init: true)
 
@@ -32,72 +23,6 @@ class StudyGroupsTest < Minitest::Test
       @homeroom_teacher = homeroom_teacher
       @deleted_at = deleted_at
       @student_enrollments = student_enrollments
-    end
-
-    def update(attrs)
-      attrs.each { |key, value| public_send("#{key}=", value) }
-      self
-    end
-  end
-
-  class FakeDataset
-    def initialize(records)
-      @records = records
-    end
-
-    def where(conditions)
-      matched = @records.select do |record|
-        conditions.all? { |key, value| record.public_send(key) == value }
-      end
-      FakeDataset.new(matched)
-    end
-
-    def exclude(conditions)
-      matched = @records.reject do |record|
-        conditions.all? { |key, value| record.public_send(key) == value }
-      end
-      FakeDataset.new(matched)
-    end
-
-    def any?
-      @records.any?
-    end
-
-    def first
-      @records.first
-    end
-  end
-
-  class FakeModel
-    attr_reader :records
-
-    def initialize(records = [], raise_unique_on_create: false)
-      @records = records
-      @raise_unique_on_create = raise_unique_on_create
-      @next_id = (records.map(&:id).max || 0) + 1
-    end
-
-    def active
-      where(deleted_at: nil)
-    end
-
-    def where(conditions)
-      FakeDataset.new(@records).where(conditions)
-    end
-
-    def create(attrs)
-      raise Sequel::UniqueConstraintViolation, 'duplicate study group' if @raise_unique_on_create
-
-      record = FakeStudyGroupRecord.new(
-        id: @next_id,
-        name: attrs.fetch(:name),
-        grade_level: attrs.fetch(:grade_level),
-        academic_year_id: attrs.fetch(:academic_year_id),
-        homeroom_teacher_id: attrs[:homeroom_teacher_id]
-      )
-      @next_id += 1
-      @records << record
-      record
     end
   end
 
@@ -141,90 +66,95 @@ class StudyGroupsTest < Minitest::Test
   end
 
   def test_create_study_group_validations_and_duplicate_handling
-    year_model = FakeModel.new([FakeAcademicYear.new(id: 1, year: '2026/2027', is_active: true)])
-    teacher_model = FakeModel.new([
-      FakeTeacher.new(id: 10, name: 'Ibu Sari', deleted_at: nil),
-      FakeTeacher.new(id: 11, name: 'Deleted Teacher', deleted_at: Time.now.utc)
-    ])
-    group_model = FakeModel.new([
-      FakeStudyGroupRecord.new(id: 1, name: '7A', grade_level: 7, academic_year_id: 1)
-    ])
+    year = create_academic_year(year: '2026/2027')
+    teacher = create_teacher(name: 'Ibu Sari')
+    deleted_teacher = create_teacher(name: 'Deleted Teacher')
+    deleted_teacher.update(deleted_at: Time.now.utc)
+    create_group(academic_year: year, name: '7A')
 
     missing_name = StudyGroups::CreateService.call(
-      attributes: { 'name' => '  ', 'grade_level' => 7, 'academic_year_id' => 1 },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+      attributes: { 'name' => '  ', 'grade_level' => 7, 'academic_year_id' => year.id }
     )
-    assert_equal [true, 422, ['name_required']], [missing_name.failure?, missing_name.status, missing_name.errors]
+    assert_equal [true, 422, ['name_required']],
+                 [missing_name.failure?, missing_name.status, missing_name.errors]
 
     bad_grade = StudyGroups::CreateService.call(
-      attributes: { 'name' => '7B', 'grade_level' => 13, 'academic_year_id' => 1 },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+      attributes: { 'name' => '7B', 'grade_level' => 13, 'academic_year_id' => year.id }
     )
-    assert_equal [true, 422, ['invalid_grade_level']], [bad_grade.failure?, bad_grade.status, bad_grade.errors]
+    assert_equal [true, 422, ['invalid_grade_level']],
+                 [bad_grade.failure?, bad_grade.status, bad_grade.errors]
 
     bad_year = StudyGroups::CreateService.call(
-      attributes: { 'name' => '7B', 'grade_level' => 7, 'academic_year_id' => 99 },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+      attributes: { 'name' => '7B', 'grade_level' => 7, 'academic_year_id' => 99_999 }
     )
-    assert_equal [true, 422, ['academic_year_not_found']], [bad_year.failure?, bad_year.status, bad_year.errors]
+    assert_equal [true, 422, ['academic_year_not_found']],
+                 [bad_year.failure?, bad_year.status, bad_year.errors]
 
-    deleted_teacher = StudyGroups::CreateService.call(
-      attributes: { 'name' => '7B', 'grade_level' => 7, 'academic_year_id' => 1, 'homeroom_teacher_id' => 11 },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+    deleted_teacher_res = StudyGroups::CreateService.call(
+      attributes: {
+        'name' => '7B', 'grade_level' => 7, 'academic_year_id' => year.id,
+        'homeroom_teacher_id' => deleted_teacher.id
+      }
     )
     assert_equal [true, 422, ['homeroom_teacher_not_found']],
-                 [deleted_teacher.failure?, deleted_teacher.status, deleted_teacher.errors]
+                 [deleted_teacher_res.failure?, deleted_teacher_res.status, deleted_teacher_res.errors]
 
     duplicate = StudyGroups::CreateService.call(
-      attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => 1 },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+      attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => year.id }
     )
-    assert_equal [true, 409, ['study_group_name_taken']], [duplicate.failure?, duplicate.status, duplicate.errors]
+    assert_equal [true, 409, ['study_group_name_taken']],
+                 [duplicate.failure?, duplicate.status, duplicate.errors]
 
     created = StudyGroups::CreateService.call(
-      attributes: { 'name' => ' 7B ', 'grade_level' => 7, 'academic_year_id' => 1, 'homeroom_teacher_id' => nil },
-      study_group_model: group_model, academic_year_model: year_model, teacher_model: teacher_model
+      attributes: {
+        'name' => ' 7B ', 'grade_level' => 7,
+        'academic_year_id' => year.id, 'homeroom_teacher_id' => teacher.id
+      }
     )
     assert created.success?
     assert_equal 201, created.status
     assert_equal '7B', created.data[:name]
-    assert_nil created.data[:homeroom_teacher_id]
+    assert_equal teacher.id, created.data[:homeroom_teacher_id]
   end
 
   def test_update_study_group_rejects_changing_academic_year_and_updates_fields
-    teacher_model = FakeModel.new([FakeTeacher.new(id: 10, name: 'Ibu Sari', deleted_at: nil)])
-    g1 = FakeStudyGroupRecord.new(id: 1, name: '7A', grade_level: 7, academic_year_id: 1)
-    g2 = FakeStudyGroupRecord.new(id: 2, name: '7B', grade_level: 7, academic_year_id: 1)
-    group_model = FakeModel.new([g1, g2])
+    year = create_academic_year(year: '2026/2027')
+    other_year = create_academic_year(year: '2027/2028')
+    teacher = create_teacher(name: 'Ibu Sari')
+    group_7a = create_group(academic_year: year, name: '7A')
+    create_group(academic_year: year, name: '7B')
 
     missing = StudyGroups::UpdateService.call(
-      id: 99, attributes: { 'name' => '7C', 'grade_level' => 7 },
-      study_group_model: group_model, teacher_model: teacher_model
+      id: 99_999, attributes: { 'name' => '7C', 'grade_level' => 7 }
     )
-    assert_equal [true, 404, ['study_group_not_found']], [missing.failure?, missing.status, missing.errors]
+    assert_equal [true, 404, ['study_group_not_found']],
+                 [missing.failure?, missing.status, missing.errors]
 
     year_changed = StudyGroups::UpdateService.call(
-      id: 1, attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => 2 },
-      study_group_model: group_model, teacher_model: teacher_model
+      id: group_7a.id,
+      attributes: { 'name' => '7A', 'grade_level' => 7, 'academic_year_id' => other_year.id }
     )
-    assert_equal [true, 422, ['academic_year_fixed']], [year_changed.failure?, year_changed.status, year_changed.errors]
+    assert_equal [true, 422, ['academic_year_fixed']],
+                 [year_changed.failure?, year_changed.status, year_changed.errors]
 
     dup_name = StudyGroups::UpdateService.call(
-      id: 1, attributes: { 'name' => '7B', 'grade_level' => 7 },
-      study_group_model: group_model, teacher_model: teacher_model
+      id: group_7a.id, attributes: { 'name' => '7B', 'grade_level' => 7 }
     )
-    assert_equal [true, 409, ['study_group_name_taken']], [dup_name.failure?, dup_name.status, dup_name.errors]
+    assert_equal [true, 409, ['study_group_name_taken']],
+                 [dup_name.failure?, dup_name.status, dup_name.errors]
 
     updated = StudyGroups::UpdateService.call(
-      id: 1,
-      attributes: { 'name' => '7A-Unggulan', 'grade_level' => 8, 'homeroom_teacher_id' => 10, 'academic_year_id' => 1 },
-      study_group_model: group_model,
-      teacher_model: teacher_model
+      id: group_7a.id,
+      attributes: {
+        'name' => '7A-Unggulan', 'grade_level' => 8,
+        'homeroom_teacher_id' => teacher.id, 'academic_year_id' => year.id
+      }
     )
     assert updated.success?
     assert_equal 200, updated.status
-    assert_equal '7A-Unggulan', g1.name
-    assert_equal 8, g1.grade_level
-    assert_equal 10, g1.homeroom_teacher_id
+    group_7a.reload
+    assert_equal '7A-Unggulan', group_7a.name
+    assert_equal 8, group_7a.grade_level
+    assert_equal teacher.id, group_7a.homeroom_teacher_id
   end
 end

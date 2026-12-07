@@ -181,11 +181,6 @@ module Helpers
       :unavailable
     end
 
-    # Postgres point columns arrive as "(longitude,latitude)".
-    def parse_point(value)
-      self.class.parse_point(value)
-    end
-
     private
 
     def unavailable_error?(error)
@@ -206,7 +201,7 @@ module Helpers
     end
 
     def meta_for(room)
-      longitude, latitude = parse_point(room.location)
+      longitude, latitude = self.class.parse_point(room.location)
       has_location = !longitude.nil? && !latitude.nil?
 
       Meta.new(

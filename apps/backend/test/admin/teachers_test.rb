@@ -1,14 +1,4 @@
-require 'minitest/autorun'
-require 'sequel'
-
-Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
-
-require_relative '../../lib/modules/authenticable'
-require_relative '../../app/helpers/searchable'
-require_relative '../../app/models/teacher'
-require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/teachers_controller'
-require_relative '../../app/serializers/teacher_serializer'
+require_relative '../test_helper'
 
 class TeachersTest < Minitest::Test
   FakeUser = Struct.new(:email, keyword_init: true)
@@ -88,7 +78,7 @@ class TeachersTest < Minitest::Test
     db = Sequel.mock(host: :postgres)
     base = db[:teachers].where(deleted_at: nil)
 
-    filtered = Searchable.apply(base, 'NIP-001', Teacher::SEARCH_COLUMNS)
+    filtered = Helpers::Searchable.apply(base, 'NIP-001', Teacher::SEARCH_COLUMNS)
     sql = filtered.sql
     assert_includes sql, '"name" ILIKE \'%NIP-001%\''
     assert_includes sql, '"employee_number" ILIKE \'%NIP-001%\''

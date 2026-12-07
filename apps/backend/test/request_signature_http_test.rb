@@ -4,11 +4,6 @@ require "rack/multipart"
 require "stringio"
 require "roda"
 
-require_relative "../app/controllers/controller"
-Dir[File.expand_path("../app/controllers/*.rb", __dir__)].sort.each do |file|
-  require file unless file.end_with?("/controller.rb")
-end
-Dir[File.expand_path("../routes/*.rb", __dir__)].sort.each { |file| require file }
 require_relative "../app"
 
 class RequestSignatureHttpTest < PostgresTest

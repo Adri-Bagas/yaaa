@@ -1,14 +1,4 @@
-require 'minitest/autorun'
-require 'sequel'
-
-Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
-
-require_relative '../../lib/modules/authenticable'
-require_relative '../../app/helpers/searchable'
-require_relative '../../app/models/student'
-require_relative '../../app/controllers/controller'
-require_relative '../../app/controllers/students_controller'
-require_relative '../../app/serializers/student_serializer'
+require_relative '../test_helper'
 
 class StudentsTest < Minitest::Test
   FakeUser = Struct.new(:email, keyword_init: true)
@@ -88,10 +78,10 @@ class StudentsTest < Minitest::Test
     db = Sequel.mock(host: :postgres)
     base = db[:students].where(deleted_at: nil)
 
-    unfiltered = Searchable.apply(base, '   ', Student::SEARCH_COLUMNS)
+    unfiltered = Helpers::Searchable.apply(base, '   ', Student::SEARCH_COLUMNS)
     assert_equal 'SELECT * FROM "students" WHERE ("deleted_at" IS NULL) LIMIT 200', unfiltered.sql
 
-    filtered = Searchable.apply(base, 'budi_1%', Student::SEARCH_COLUMNS)
+    filtered = Helpers::Searchable.apply(base, 'budi_1%', Student::SEARCH_COLUMNS)
     sql = filtered.sql
     assert_includes sql, '"name" ILIKE \'%budi\\_1\\%%\''
     assert_includes sql, '"local_student_id" ILIKE \'%budi\\_1\\%%\''

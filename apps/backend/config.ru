@@ -15,7 +15,6 @@ loader.push_dir(File.join(__dir__, 'app/serializers'))
 loader.push_dir(File.join(__dir__, 'app/services'))
 loader.push_dir(File.join(__dir__, 'lib'))
 loader.push_dir(File.join(__dir__, 'routes'))
-loader.push_dir(File.join(__dir__, 'app/helpers'))
 loader.setup
 
 require_relative 'app'

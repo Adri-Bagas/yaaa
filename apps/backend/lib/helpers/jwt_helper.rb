@@ -1,29 +1,22 @@
 require "jwt"
 
 module Helpers
-  class JwtHelper
+  # Stateless JWT encoding and decoding for device-bound sessions.
+  module JwtHelper
     ALGO = "HS256"
     TTL  = 90 * 86_400 # 90 days
 
-    class << self
-      def issue(user:, device:) = new.issue(user: user, device: device)
-      def decode(token)         = new.decode(token)
-      def authenticate(token)   = new.authenticate(token)
-    end
-
-    def initialize(secret = ENV.fetch("JWT_SECRET"))
-      @secret = secret
-    end
+    module_function
 
     def issue(user:, device:)
       now = Time.now.to_i
-      JWT.encode({ sub: user.id, dev: device.id, iat: now, exp: now + TTL }, @secret, ALGO)
+      JWT.encode({ sub: user.id, dev: device.id, iat: now, exp: now + TTL }, secret, ALGO)
     end
 
     def decode(token)
       return nil if token.to_s.empty?
 
-      payload, = JWT.decode(token, @secret, true, { algorithm: ALGO })
+      payload, = JWT.decode(token, secret, true, { algorithm: ALGO })
       payload
     rescue JWT::DecodeError
       nil
@@ -40,6 +33,10 @@ module Helpers
       return nil unless user
 
       { user: user, device: device }
+    end
+
+    def secret
+      @secret ||= ENV.fetch("JWT_SECRET")
     end
   end
 end

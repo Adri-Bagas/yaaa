@@ -1,37 +1,24 @@
 module Enrollments
-  # Creates a new student enrollment in a study group for that group's academic year.
+  # Enrolls a student in a study group for that group's academic year.
   class CreateService < Service
     include Lookup
 
-    def initialize(
-      attributes:,
-      student_model: Student,
-      study_group_model: StudyGroup,
-      enrollment_model: StudentEnrollment
-    )
-      @attributes        = attributes.is_a?(Hash) ? attributes : {}
-      @student_model     = student_model
-      @study_group_model = study_group_model
-      @enrollment_model  = enrollment_model
+    # Returned when the student is already enrolled in the same academic year;
+    # the controller routes those requests to UpdateService instead.
+    DUPLICATE_ERROR = 'enrollment_already_exists'.freeze
+
+    def initialize(attributes:)
+      @attributes = attributes.is_a?(Hash) ? attributes : {}
     end
 
     private
 
     def perform
-      student, study_group, error = resolve_student_and_group(
-        @attributes,
-        student_model: @student_model,
-        study_group_model: @study_group_model
-      )
+      student, study_group, error = resolve_student_and_group(@attributes)
       return error if error
+      return failure(DUPLICATE_ERROR, status: 409) if enrolled_in_year?(student, study_group)
 
-      existing = @enrollment_model.where(
-        student_id: student.id,
-        academic_year_id: study_group.academic_year_id
-      ).first
-      return failure('enrollment_already_exists', status: 409) if existing
-
-      enrollment = @enrollment_model.create(
+      enrollment = StudentEnrollment.create(
         student_id: student.id,
         study_group_id: study_group.id,
         academic_year_id: study_group.academic_year_id,
@@ -40,7 +27,14 @@ module Enrollments
 
       success(enrollment_payload(enrollment), status: 201)
     rescue Sequel::UniqueConstraintViolation
-      failure('enrollment_already_exists', status: 409)
+      failure(DUPLICATE_ERROR, status: 409)
+    end
+
+    def enrolled_in_year?(student, study_group)
+      !StudentEnrollment.where(
+        student_id: student.id,
+        academic_year_id: study_group.academic_year_id
+      ).first.nil?
     end
   end
 end

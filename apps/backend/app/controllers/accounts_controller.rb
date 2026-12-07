@@ -4,7 +4,7 @@ class AccountsController < Controller
   def index
     authorize!('admin')
 
-    dataset = Searchable.apply(User.dataset, request.params['q'], User::SEARCH_COLUMNS)
+    dataset = Helpers::Searchable.apply(User.dataset, request.params['q'], User::SEARCH_COLUMNS)
     users = dataset.eager(:roles).order(:name).all
 
     json_response(AccountSerializer.render_as_hash(users))

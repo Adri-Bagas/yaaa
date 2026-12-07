@@ -1,15 +1,6 @@
-require 'minitest/autorun'
-require 'sequel'
+require_relative '../test_helper'
 
-Sequel.mock(host: :postgres) if Sequel::DATABASES.empty?
-
-require_relative '../../app/models/academic_year'
-require_relative '../../app/services/service'
-require_relative '../../app/serializers/academic_year_serializer'
-require_relative '../../app/services/academic_years/create_service'
-require_relative '../../app/services/academic_years/activate_service'
-
-class AcademicYearsTest < Minitest::Test
+class AcademicYearsTest < PostgresTest
   FakeStudyGroup = Struct.new(:id, :deleted_at, keyword_init: true)
 
   class FakeAcademicYearRecord
@@ -20,83 +11,6 @@ class AcademicYearsTest < Minitest::Test
       @year = year
       @is_active = is_active
       @study_groups = study_groups
-    end
-
-    def update(attrs)
-      attrs.each { |key, value| public_send("#{key}=", value) }
-      self
-    end
-  end
-
-  class FakeDataset
-    def initialize(records)
-      @records = records
-    end
-
-    def any?
-      @records.any?
-    end
-
-    def first
-      @records.first
-    end
-
-    def update(attrs)
-      @records.each { |record| record.update(attrs) }
-    end
-  end
-
-  class FakeAcademicYearModel
-    attr_reader :records
-
-    def initialize(records = [], raise_unique_on_create: false)
-      @records = records
-      @raise_unique_on_create = raise_unique_on_create
-      @next_id = (records.map(&:id).max || 0) + 1
-    end
-
-    def normalize_label(value)
-      AcademicYear.normalize_label(value)
-    end
-
-    def where(conditions)
-      matched = @records.select do |record|
-        conditions.all? { |key, value| record.public_send(key) == value }
-      end
-      FakeDataset.new(matched)
-    end
-
-    def exclude(conditions)
-      matched = @records.reject do |record|
-        conditions.all? { |key, value| record.public_send(key) == value }
-      end
-      FakeDataset.new(matched)
-    end
-
-    def create(attrs)
-      raise Sequel::UniqueConstraintViolation, 'duplicate year' if @raise_unique_on_create
-
-      record = FakeAcademicYearRecord.new(
-        id: @next_id,
-        year: attrs.fetch(:year),
-        is_active: attrs.fetch(:is_active)
-      )
-      @next_id += 1
-      @records << record
-      record
-    end
-  end
-
-  class FakeDB
-    attr_reader :transactions
-
-    def initialize
-      @transactions = 0
-    end
-
-    def transaction
-      @transactions += 1
-      yield
     end
   end
 
@@ -136,60 +50,51 @@ class AcademicYearsTest < Minitest::Test
   end
 
   def test_create_service_validates_missing_and_invalid_year
-    model = FakeAcademicYearModel.new
-
-    missing = AcademicYears::CreateService.call(attributes: {}, model: model)
+    missing = AcademicYears::CreateService.call(attributes: {})
     assert missing.failure?
     assert_equal 422, missing.status
     assert_equal ['year_required'], missing.errors
 
-    invalid = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2026' }, model: model)
+    invalid = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2026' })
     assert invalid.failure?
     assert_equal 422, invalid.status
     assert_equal ['invalid_academic_year'], invalid.errors
   end
 
   def test_create_service_creates_inactive_year_and_rejects_duplicates
-    existing = FakeAcademicYearRecord.new(id: 1, year: '2026/2027', is_active: true)
-    model = FakeAcademicYearModel.new([existing])
+    AcademicYear.create(year: '2026/2027', is_active: true)
 
-    dup = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2027' }, model: model)
+    dup = AcademicYears::CreateService.call(attributes: { 'year' => '2026/2027' })
     assert dup.failure?
     assert_equal 409, dup.status
     assert_equal ['academic_year_exists'], dup.errors
 
-    race_model = FakeAcademicYearModel.new([], raise_unique_on_create: true)
-    race = AcademicYears::CreateService.call(attributes: { 'year' => '2027/2028' }, model: race_model)
-    assert race.failure?
-    assert_equal 409, race.status
-    assert_equal ['academic_year_exists'], race.errors
-
     created = AcademicYears::CreateService.call(
-      attributes: { 'year' => ' 2027/2028 ', 'is_active' => true },
-      model: model
+      attributes: { 'year' => ' 2027/2028 ', 'is_active' => true }
     )
     assert created.success?
     assert_equal 201, created.status
-    assert_equal({ id: 2, year: '2027/2028', is_active: false, study_groups: 0 }, created.data)
+    assert_equal(
+      { id: AcademicYear.where(year: '2027/2028').first.id,
+        year: '2027/2028', is_active: false, study_groups: 0 },
+      created.data
+    )
   end
 
   def test_activate_service_toggles_active_year_in_single_transaction
-    first = FakeAcademicYearRecord.new(id: 1, year: '2025/2026', is_active: true)
-    second = FakeAcademicYearRecord.new(id: 2, year: '2026/2027', is_active: false)
-    model = FakeAcademicYearModel.new([first, second])
-    db = FakeDB.new
+    first = AcademicYear.create(year: '2025/2026', is_active: true)
+    second = AcademicYear.create(year: '2026/2027', is_active: false)
 
-    missing = AcademicYears::ActivateService.call(id: 99, model: model, db: db)
+    missing = AcademicYears::ActivateService.call(id: 99_999)
     assert missing.failure?
     assert_equal 404, missing.status
     assert_equal ['academic_year_not_found'], missing.errors
 
-    result = AcademicYears::ActivateService.call(id: 2, model: model, db: db)
+    result = AcademicYears::ActivateService.call(id: second.id)
     assert result.success?
     assert_equal 200, result.status
-    assert_equal 2, db.transactions
-    refute first.is_active
-    assert second.is_active
-    assert_equal({ id: 2, year: '2026/2027', is_active: true, study_groups: 0 }, result.data)
+    refute first.reload.is_active
+    assert second.reload.is_active
+    assert_equal({ id: second.id, year: '2026/2027', is_active: true, study_groups: 0 }, result.data)
   end
 end

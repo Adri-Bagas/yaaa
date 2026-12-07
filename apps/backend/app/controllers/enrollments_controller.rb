@@ -6,9 +6,7 @@ class EnrollmentsController < Controller
     payload = parse_json_object
 
     result = Enrollments::CreateService.call(attributes: payload)
-    if result.failure? && result.errors == ['enrollment_already_exists']
-      result = Enrollments::UpdateService.call(attributes: payload)
-    end
+    result = Enrollments::UpdateService.call(attributes: payload) if duplicate_enrollment?(result)
 
     render_service(result)
   end
@@ -24,5 +22,13 @@ class EnrollmentsController < Controller
     else
       render_service(result)
     end
+  end
+
+  private
+
+  # The student already has an enrollment in that academic year, so the request
+  # is a move/reactivation rather than a new enrollment.
+  def duplicate_enrollment?(result)
+    result.failure? && result.errors.include?(Enrollments::CreateService::DUPLICATE_ERROR)
   end
 end
