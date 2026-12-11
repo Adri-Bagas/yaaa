@@ -5,7 +5,7 @@ class ScheduleRoutes < Roda
   plugin :all_verbs
 
   route do |r|
-    controller = ScheduleController.new(r, response, r.params)
+    controller = StudentSchedulesController.new(r, response, r.params)
 
     # GET /api/schedules/today
     r.get 'today' do

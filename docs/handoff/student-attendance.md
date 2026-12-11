@@ -25,9 +25,9 @@ No migrations were added. The existing schema covers these endpoints.
 
 | Endpoint | Service | Controller |
 |---|---|---|
-| `GET /api/schedules/today` | `Schedules::TodayService` | `ScheduleController#today` |
-| `GET /api/schedules` | `Schedules::ListService` | `ScheduleController#index` |
-| `GET /api/schedules/:id` | `Schedules::DetailService` | `ScheduleController#show` |
+| `GET /api/schedules/today` | `Schedules::TodayService` | `StudentSchedulesController#today` |
+| `GET /api/schedules` | `Schedules::ListService` | `StudentSchedulesController#index` |
+| `GET /api/schedules/:id` | `Schedules::DetailService` | `StudentSchedulesController#show` |
 | `GET /api/attendances` | `Attendances::HistoryService` | `AttendanceController#index` |
 
 ### Phase C — check-in

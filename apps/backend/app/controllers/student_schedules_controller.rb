@@ -1,5 +1,5 @@
 # Student schedule endpoints.
-class ScheduleController < Controller
+class StudentSchedulesController < Controller
   # GET /api/schedules/today
   def today
     authorize!('student')
