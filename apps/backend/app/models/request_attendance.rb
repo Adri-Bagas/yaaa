@@ -10,4 +10,13 @@ class RequestAttendance < Sequel::Model
       where(deleted_at: nil)
     end
   end
+
+  # The last day covered by the request (end_date is optional).
+  def last_date
+    end_date || start_date
+  end
+
+  def dates
+    (start_date..last_date).to_a
+  end
 end
