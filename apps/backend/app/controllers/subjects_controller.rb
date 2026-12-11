@@ -1,25 +1,21 @@
 class SubjectsController < Controller
   def index
     authorize!('admin')
-    json_response(Subject.active.order(:grade_level, :name).map { |record| SubjectSerializer.render_as_hash(record) })
+    render_service(Subjects::IndexService.call)
   end
 
   def create
     authorize!('admin')
-    render_service(Subjects::WriteService.call(:create, body: parse_json_object))
+    render_service(Subjects::CreateService.call(attributes: parse_json_object))
   end
 
-  def update
+  def update(id = params[:id])
     authorize!('admin')
-    render_service(Subjects::WriteService.call(:update, id: params[:id], body: parse_json_object))
+    render_service(Subjects::UpdateService.call(id: id, attributes: parse_json_object))
   end
 
-  def destroy
+  def destroy(id = params[:id])
     authorize!('admin')
-    result = Subjects::WriteService.call(:destroy, id: params[:id])
-    return render_service(result) unless result.success?
-
-    response.status = 204
-    ''
+    render_service(Subjects::RemoveService.call(id: id))
   end
 end

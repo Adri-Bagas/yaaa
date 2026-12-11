@@ -1,25 +1,21 @@
 class RoomsController < Controller
   def index
     authorize!('admin')
-    json_response(Rooms::WriteService.list.map { |record| RoomSerializer.render_as_hash(record) })
+    render_service(Rooms::IndexService.call)
   end
 
   def create
     authorize!('admin')
-    render_service(Rooms::WriteService.call(:create, body: parse_json_object))
+    render_service(Rooms::CreateService.call(attributes: parse_json_object))
   end
 
-  def update
+  def update(id = params[:id])
     authorize!('admin')
-    render_service(Rooms::WriteService.call(:update, id: params[:id], body: parse_json_object))
+    render_service(Rooms::UpdateService.call(id: id, attributes: parse_json_object))
   end
 
-  def destroy
+  def destroy(id = params[:id])
     authorize!('admin')
-    result = Rooms::WriteService.call(:destroy, id: params[:id])
-    return render_service(result) unless result.success?
-
-    response.status = 204
-    ''
+    render_service(Rooms::RemoveService.call(id: id))
   end
 end
