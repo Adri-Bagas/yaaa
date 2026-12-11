@@ -3,7 +3,7 @@ module Helpers
   class AccessScope
     ROLE_ORDER = %w[admin teacher homeroom student staff].freeze
 
-    attr_reader :user, :teacher, :student, :homeroom_groups
+    attr_reader :user, :teacher, :student, :homeroom_groups, :taught_group_ids
 
     def initialize(user, teacher: nil, student: nil, homeroom_groups: nil, taught_group_ids: nil)
       @user = user
@@ -47,8 +47,21 @@ module Helpers
       homeroom_groups.any? { |homeroom_group| homeroom_group.id == group_id }
     end
 
+    def homeroom_group_ids
+      homeroom_groups.map(&:id)
+    end
+
+    # Groups whose students this teacher may see: the ones they teach and the
+    # ones they are wali of.
+    def visible_group_ids
+      (taught_group_ids + homeroom_group_ids).uniq
+    end
+
+    # Roster and corrections: the lesson's own teacher, or the wali of its group.
     def manages_schedule?(schedule)
-      teacher && schedule.teacher_id == teacher.id
+      return false unless teacher
+
+      schedule.teacher_id == teacher.id || homeroom_of?(schedule.study_group_id)
     end
 
     def reviews_group?(group)

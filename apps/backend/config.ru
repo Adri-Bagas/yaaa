@@ -46,6 +46,8 @@ if ENV.fetch("RACK_ENV") == "production"
   ScheduleRoutes.freeze
   AttendanceRoutes.freeze
   AttendanceRequestRoutes.freeze
+  TeacherRoutes.freeze
+  HomeroomRoutes.freeze
 
   run App.freeze.app
 else

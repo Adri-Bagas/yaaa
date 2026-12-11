@@ -42,6 +42,16 @@ class App < Roda
       r.on 'admin' do
         r.run AdminRoutes
       end
+
+      # teacher routes
+      r.on 'teacher' do
+        r.run TeacherRoutes
+      end
+
+      # wali kelas routes
+      r.on 'homeroom' do
+        r.run HomeroomRoutes
+      end
       
       # student schedule and attendance routes
       r.on 'schedules' do

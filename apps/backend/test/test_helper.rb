@@ -198,6 +198,30 @@ module TestFixtures
     )
   end
 
+  def create_teacher_user(name: "Budi Santoso")
+    user = create_user(name: name)
+    assign_role(user, "teacher")
+    teacher = create_teacher(name: name)
+    teacher.update(user_id: user.id)
+    [user, teacher]
+  end
+
+  def create_request(student:, kind: "excused", start_date: Date.today, end_date: nil,
+                     reason: "Demam", request_status: "on_review", file_url: nil,
+                     closed_by: nil, closed_at: nil)
+    RequestAttendance.create(
+      student_id: student.id,
+      start_date: start_date,
+      end_date: end_date,
+      status: kind,
+      request_status: request_status,
+      request_reason: reason,
+      file_url: file_url,
+      closed_by: closed_by&.id,
+      closed_at: closed_at
+    )
+  end
+
   # Redis is external to Postgres, so tests that need a specific geo result
   # replace the cache lookup for the duration of the block.
   def with_room_geo(state)

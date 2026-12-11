@@ -54,13 +54,18 @@ class AttendanceRequestSerializer < Blueprinter::Base
     request.closed_by_user&.name
   end
 
-  # The student screen does not need these, but the shared ReviewRequest shape
-  # declares them. Teacher endpoints can fill them in later.
-  field :student do |_request|
-    nil
+  # The student screen does not need these; teacher endpoints pass the eager
+  # loaded student and group names so one serializer serves both screens.
+  field :student do |request, options|
+    student = options[:student] || request.associations[:student]
+    student && { id: student.id, name: student.name, nis: student.local_student_id }
   end
 
-  field :study_group do |_request|
-    nil
+  field :study_group do |request, options|
+    if options.key?(:study_group)
+      options[:study_group]
+    else
+      options[:group_names]&.[](request.student_id)
+    end
   end
 end

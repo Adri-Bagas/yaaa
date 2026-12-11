@@ -1,7 +1,18 @@
+require 'date'
+
 module Concerns
   # Shared parsing for service attributes coming from JSON or form params.
   module Attributes
     private
+
+    def parse_date(value)
+      raw = value.to_s.strip
+      return nil if raw.empty?
+
+      Date.iso8601(raw)
+    rescue Date::Error
+      nil
+    end
 
     def fetch_attr(attributes, key)
       attributes.key?(key) ? attributes[key] : attributes[key.to_sym]
