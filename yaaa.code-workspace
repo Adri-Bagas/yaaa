@@ -2,7 +2,8 @@
   "folders": [
     { "name": "root", "path": "." },
     { "name": "backend", "path": "apps/backend" },
-    { "name": "frontend", "path": "apps/frontend" }
+    { "name": "frontend", "path": "apps/frontend" },
+    { "name": "comms", "path": "apps/comms"}
   ],
   "settings": {
     "rubyLsp.rubyVersionManager": {
