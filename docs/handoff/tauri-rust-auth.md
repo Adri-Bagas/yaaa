@@ -172,3 +172,20 @@ submit_attendance_request {
 ```
 
 Tauri maps camelCase JS keys to the Rust snake_case parameters.
+
+## Svelte side
+
+State and requests are classes under `apps/frontend/src/lib`:
+
+| Class | File | Role |
+|---|---|---|
+| `Session` | `session.svelte.ts` | Signed-in user (`$state`). In the browser it also keeps the JWT; inside Tauri the JWT stays in Rust |
+| `Transport` (abstract) | `transport.ts` | How a request reaches the backend: `send`, `download`, `login`, `logout` |
+| `HttpTransport` | `transport.ts` | Browser/PWA build: `fetch` plus WebCrypto device login (`device-login.ts`) |
+| `TauriTransport` | `transport.ts` | Tauri app: every request goes through `invoke` (`api_call`, `submit_attendance_request`, `login_and_enroll`, `logout`, `restore_session`), so no CORS |
+| `ApiClient` | `api.ts` | One door for pages: error handling, 401 clears the session, `login`/`me`/`logout` |
+| `Theme`, `Onboarding` | `theme.svelte.ts`, `onboarding.ts` | Device preferences |
+
+`api.ts` picks `TauriTransport` when `window.__TAURI_INTERNALS__` exists. Pages keep calling `api()`, `apiBlob()` and `getMe()`.
+
+Known limit: `api_call` reads responses as text, so CSV exports work in Tauri but binary proof files (photo/PDF) arrive damaged. Fixing it needs a bytes command in Rust.

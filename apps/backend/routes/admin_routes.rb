@@ -88,7 +88,7 @@ class AdminRoutes < Roda
       end
     end
 
-    # Part 2 owns subjects, rooms and schedules. It is loaded once its file exists.
-    r.run AdminTimetableRoutes if defined?(AdminTimetableRoutes)
+    # Part 2 owns subjects, rooms and schedules.
+    r.run AdminTimetableRoutes
   end
 end

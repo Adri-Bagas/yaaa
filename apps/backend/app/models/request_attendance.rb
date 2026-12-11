@@ -28,4 +28,13 @@ class RequestAttendance < Sequel::Model
   def dates
     (start_date..last_date).to_a
   end
+
+  # The last day covered by the request (end_date is optional).
+  def last_date
+    end_date || start_date
+  end
+
+  def dates
+    (start_date..last_date).to_a
+  end
 end

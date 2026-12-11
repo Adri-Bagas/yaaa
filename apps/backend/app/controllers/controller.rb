@@ -68,9 +68,16 @@ class Controller
 
   def render_service(result)
     if result.success?
+      return no_content if result.status == 204
+
       json_response(result.data, status: result.status)
     else
       json_response({ errors: result.errors }, status: result.status)
     end
+  end
+
+  def no_content
+    response.status = 204
+    ''
   end
 end
