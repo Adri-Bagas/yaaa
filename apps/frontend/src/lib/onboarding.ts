@@ -1,17 +1,20 @@
-const KEY = "onboarded";
+// Whether this device has already seen the intro screens
+export class Onboarding {
+  get done() {
+    try {
+      return localStorage.getItem("onboarded") === "1";
+    } catch {
+      return false;
+    }
+  }
 
-export function onboarded() {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
+  finish() {
+    try {
+      localStorage.setItem("onboarded", "1");
+    } catch {
+      // Storage blocked: onboarding shows again next visit
+    }
   }
 }
 
-export function finishOnboarding() {
-  try {
-    localStorage.setItem(KEY, "1");
-  } catch {
-    // Storage blocked: onboarding shows again next visit
-  }
-}
+export const onboarding = new Onboarding();

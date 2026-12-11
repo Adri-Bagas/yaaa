@@ -14,7 +14,7 @@ export const hasRole = (role: Role) => session.user?.roles?.includes(role) ?? fa
 // Sends the user to login, or to their own home, when they lack `role`; returns false in that case
 export function requireRole(...roles: Role[]) {
   const user = session.user;
-  if (!session.token || !user) {
+  if (!session.signedIn || !user) {
     goto("/login", { replaceState: true });
     return false;
   }

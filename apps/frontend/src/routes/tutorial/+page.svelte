@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { finishOnboarding } from "$lib/onboarding";
+  import { onboarding } from "$lib/onboarding";
   import PageHeader from "$lib/PageHeader.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import StatusMark from "$lib/ui/StatusMark.svelte";
@@ -16,7 +16,7 @@
   let step = $state(0);
 
   function done() {
-    finishOnboarding();
+    onboarding.finish();
     goto("/login", { replaceState: true });
   }
 </script>
