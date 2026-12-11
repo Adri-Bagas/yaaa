@@ -48,7 +48,15 @@ Check the window first, then the location. A student who cannot pass the locatio
 
 ### Mark absent (scheduled job)
 
-Run it every few minutes (`rake attendance:mark_absent` from cron). For each lesson today whose window is over, insert `absent` for every enrolled student with no record. Use `INSERT ... ON CONFLICT DO NOTHING`, and skip students who have an **accepted** request covering today.
+Run it every few minutes (`rake attendance:mark_absent` from cron). For each lesson today whose window is over, insert `absent` for every enrolled student with no record (`INSERT ... ON CONFLICT DO NOTHING`), and skip students who have an **accepted** request covering today. A soft-deleted row does not block the insert, because the unique index only covers active rows.
+
+The task is `Attendances::MarkAbsentService` with the rules in `lib/absence_plan.rb`. Give it a date to backfill a missed day (`bundle exec rake "attendance:mark_absent[2026-12-09]"`); with no argument it uses today.
+
+```cron
+*/5 * * * * cd /srv/yaaa/apps/backend && TZ=Asia/Jakarta bundle exec rake attendance:mark_absent >> log/attendance.log 2>&1
+```
+
+The cron must run in the same timezone as the app, because the window is built from the server clock.
 
 ### Corrections (teacher)
 
@@ -160,7 +168,7 @@ Each step unlocks screens you can click through:
 6. `/teacher/requests` with file, approve and reject.
 7. `/homeroom/*`.
 8. `/admin/*`. The admin CRUD handoff is split in two: [part 1](handoff/admin-crud-1-people.md) and [part 2](handoff/admin-crud-2-timetable.md).
-9. The mark-absent rake task, then the Dockerfile and CI (see [workflow.md](workflow.md)).
+9. The Dockerfile and CI (see [workflow.md](workflow.md)). The mark-absent task already exists (`rake attendance:mark_absent`).
 
 A seed with one school is worth writing early. Include a TU account, a teacher who is also wali, a kelas with a few students, a week of lessons, and one lesson that opens a few minutes after seeding, so the live screens have something to show.
 

@@ -79,6 +79,24 @@ namespace :geo do
   end
 end
 
+namespace :attendance do
+  desc 'Mark enrolled students with no check-in as absent for finished lessons (default: today)'
+  task :mark_absent, [:date] => 'db:connect' do |_task, args|
+    Dir[File.join(__dir__, 'app/models/*.rb')].sort.each { |file| require file }
+    require_relative 'lib/attendance_window'
+    require_relative 'lib/absence_plan'
+    require_relative 'app/services/service'
+    require_relative 'app/services/concerns/attributes'
+    require_relative 'app/services/attendances/mark_absent_service'
+
+    result = Attendances::MarkAbsentService.call(date: args[:date])
+    abort "mark_absent failed: #{result.errors.join(', ')}" if result.failure?
+
+    puts "Marked #{result.data[:written]} absent row(s) for #{result.data[:date]} " \
+         "across #{result.data[:lessons]} lesson(s)."
+  end
+end
+
 namespace :make do
 
   desc 'Generates a migration file with a timestamp and name'
