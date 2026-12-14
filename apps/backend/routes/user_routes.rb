@@ -1,4 +1,8 @@
-# Routes for user-related operations
+# Routes for the signed-in user's own profile.
+#
+# The generic user CRUD service is kept in app/services/users, but it is not
+# routed: accounts are managed through /api/admin/accounts. This keeps a
+# student's JWT from reaching a school-wide user listing.
 class UserRoutes < Roda
   plugin :json
   plugin :halt
@@ -15,29 +19,6 @@ class UserRoutes < Roda
     # PATCH /api/users/:id/password
     r.patch Integer, 'password' do |id|
       UserController.new(r, response, id: id).change_password
-    end
-
-    # GET /api/users/:id, PATCH /api/users/:id, DELETE /api/users/:id
-    r.get Integer do |id|
-      UserController.new(r, response, id: id).show
-    end
-
-    r.patch Integer do |id|
-      UserController.new(r, response, id: id).update
-    end
-
-    r.put Integer do |id|
-      UserController.new(r, response, id: id).update
-    end
-
-    r.delete Integer do |id|
-      UserController.new(r, response, id: id).destroy
-    end
-
-    # GET /api/users & POST /api/users
-    r.is do
-      r.get { UserController.new(r, response).index }
-      r.post { UserController.new(r, response).create }
     end
   end
 end

@@ -1,0 +1,32 @@
+info:
+  name: Update Student
+  type: http
+  seq: 35
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/students/{{student_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Budi Santoso",
+        "local_student_id": "2026001",
+        "national_student_id": "0099887766",
+        "cohort_year": "2026"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a student's school data. Admin and staff may call this. The linked
+  login account (email, password, device) is not editable here, and sending
+  user_id is rejected with 422 user_id_not_editable.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

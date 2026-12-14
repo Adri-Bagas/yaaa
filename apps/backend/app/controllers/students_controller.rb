@@ -2,7 +2,7 @@
 class StudentsController < Controller
   # GET /api/admin/students
   def index
-    authorize!('admin')
+    authorize!('admin', 'staff')
 
     dataset = Helpers::Searchable.apply(Student.active, request.params['q'], Student::SEARCH_COLUMNS)
     students = dataset.eager(:user).order(:name).all
@@ -12,6 +12,18 @@ class StudentsController < Controller
     json_response(
       StudentSerializer.render_as_hash(students, active_groups_by_student_id: active_groups)
     )
+  end
+
+  # GET /api/admin/students/:id
+  def show(id = params[:id])
+    authorize!('admin', 'staff')
+    render_service(Students::ShowService.call(id: id))
+  end
+
+  # PUT /api/admin/students/:id
+  def update(id = params[:id])
+    authorize!('admin', 'staff')
+    render_service(Students::UpdateService.call(id: id, attributes: parse_json_object))
   end
 
   private

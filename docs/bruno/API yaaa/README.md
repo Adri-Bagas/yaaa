@@ -19,6 +19,10 @@ Seeded accounts:
 | `guru@example.com` | `password123` | `teacher` |
 | `wali@example.com` | `password123` | `teacher` + `homeroom` |
 | `siswa@example.com` | `password123` | `student` |
+| `staff@example.com` | `password123` | `staff` |
+
+Staff (TU without account control) see the admin screens for students, teachers
+and staff data, but not the accounts screen.
 
 The school seed also creates one group (`7A`), five students, three subjects, two rooms and ten
 weekly lessons. The default ids in the local environment point at that seed: schedule `1`,
@@ -30,11 +34,10 @@ student `1`, group `1`, teacher `1`, room `1`, academic year `1`.
 2. **Auth / Login** — captures `enrollment_token` (first login) or `nonce` (bound device).
 3. First login only: **Auth / Enroll Device** — needs `device_id` + `device_public_key`.
 4. Bound device login: **Auth / Verify Device** — needs a fresh signature.
-5. **Auth / Get Device**, then any **Users** / **Roles** request with the captured `token`.
-6. **Users / Get Me**, **Update Me**, **Create User**, **Update User**, **Change Password**.
+5. **Auth / Get Device**, then any domain request with the captured `token`.
+6. **Users / Get Me**, **Update Me**, **Change Password**.
 7. **Auth / Admin Reset Device** — admin-only recovery for a lost device. Set `user_id` to the target user.
-8. **Users / Deactivate User** — run last for the target user; it revokes their device.
-9. **Auth / Revoke Device** at the end — invalidates your own JWT.
+8. **Auth / Revoke Device** at the end — invalidates your own JWT.
 
 ## Device keys and signatures
 
@@ -134,51 +137,45 @@ Send the check-in body exactly as printed; reformatting it invalidates the
 signature. Copy the three printed headers into the Bruno environment variables
 `sign_timestamp`, `sign_nonce` and `sign_signature`.
 
-## User endpoints
+## Profile endpoints
 
-All user endpoints need a valid JWT. Reads are open to any logged-in account;
-writes are restricted as follows.
+Only the signed-in user's own profile is routed under `/api/users`. The
+school-wide user CRUD and role endpoints still exist as services, but they are
+not mounted: accounts are managed through `/api/admin/accounts` instead, so a
+student's or staff JWT cannot read a listing of every user.
 
 | Request | Permission |
 | --- | --- |
-| `GET /users`, `GET /users/:id`, `GET /users/me` | Any logged-in user |
-| `POST /users` | `admin` |
-| `PATCH /users/:id` | `admin`, or the user themself for `name` only |
+| `GET /users/me` | Any logged-in user |
 | `PATCH /users/me` | The current user, `name` only |
-| `PATCH /users/:id/password` | `admin`, or the user themself with `current_password` |
-| `DELETE /users/:id` | `admin`; cannot deactivate yourself or the last admin |
+| `PATCH /users/:id/password` | The user themself with `current_password`; an `admin` may reset another account |
 
-`POST /users` and `PATCH /users/:id` accept an optional `roles` array of role
-names. `PATCH` replaces the user's roles, so send the full desired set.
 Passwords must be at least 8 characters. When an admin resets another user's
-password, that user's device is revoked and they must enroll again.
-
-`DELETE /users/:id` is a soft delete: it sets `is_active=false` and
-`deleted_at`, revokes the user's device, and keeps attendance history. The
-deactivated user's JWT stops working immediately. Admins can reactivate a user
-with `PATCH /users/:id {"is_active":true}`, but the user must enroll a device
-again.
+password, that user's device is revoked and they must enroll again. Deactivate
+and reactivate accounts from `POST /admin/accounts/:id/active`; it is a soft
+delete that keeps attendance history.
 
 Responses use envelopes:
 
 ```json
-{"users": [{"id": 1, "name": "...", "roles": ["admin"]}]}
 {"user": {"id": 1, "name": "...", "roles": ["admin"]}}
 ```
 
 Validation failures return `{"errors":["code"]}`; lookup failures return
 `{"error":"user_not_found"}`. Error codes are snake_case, for example
-`email_already_exists`, `password_too_short`, `unknown_roles`,
-`field_requires_admin`, `last_admin_required`, and
+`password_too_short`, `field_requires_admin`, `last_admin_required`, and
 `invalid_current_password`.
 
 ## Admin-only requests
 
-`POST /users`, `DELETE /users/:id`, `POST /roles`, `DELETE /roles/:id`,
-`POST /roles/assign`, `DELETE /roles/revoke`, and
-`DELETE /auth/devices/:user_id` call `authorize!('admin')`. Log in as
-`admin@example.com` and use that JWT in `token`. A non-admin token returns
-`403 {"error":"forbidden"}`.
+`/api/admin/accounts/*` and `DELETE /auth/devices/:user_id` call
+`authorize!('admin')`. Log in as `admin@example.com` and use that JWT in
+`token`. A non-admin token returns `403 {"error":"forbidden"}`.
+
+Staff may use the other admin endpoints (students, teachers, staffs, study
+groups, enrollments, subjects, rooms, schedules and academic years), but never
+the account endpoints. Editing a student, teacher or staff profile cannot
+change its `user_id`; the backend answers `422 user_id_not_editable`.
 
 `DELETE /auth/devices/:user_id` is the recovery path when a user loses their
 device: it revokes the active device for that user, so the next login returns
@@ -192,31 +189,26 @@ exist.
 | Login | `{"email":"...","password":"...","uid":"<device_id or empty>"}` |
 | Enroll Device | `{"device_id":"...","public_key":"<base64>","device_name":"..."}` |
 | Verify Device | `{"device_id":"...","timestamp":<unix>,"signature":"<base64>"}` |
-| Create User | `{"name":"...","email":"...","password":"...","roles":["student"]}` |
-| Update User | `{"name":"...","email":"...","roles":["teacher"]}` |
 | Update Me | `{"name":"..."}` |
 | Change Password | `{"current_password":"...","new_password":"..."}` |
-| Create Role | `{"name":"...","description":"..."}` |
-| Assign / Revoke Role | `{"user_id":<id>,"role":"..."}` |
-
-`Assign Role` and `Revoke Role` are `DELETE` requests with a JSON body.
-`DELETE /users/:id` takes no body.
+| Update Student | `{"name":"...","local_student_id":"...","national_student_id":"...","cohort_year":"..."}` |
+| Update Teacher / Staff | `{"name":"...","employee_number":"..."}` |
 
 ## Domain endpoints
 
 The `Student`, `Teacher`, `Homeroom` and `Admin` folders cover the domain endpoints described
-in `docs/backend-guide.md`. The existing `Auth`, `Users`, `Roles` and `Life Check` requests
+in `docs/backend-guide.md`. The existing `Auth`, `Users` and `Life Check` requests
 already cover login, device enrollment, verification, health and `GET /users/me`.
 
 | Folder | Requests |
 | --- | --- |
-| `Student` | Today, My Schedules, Schedule Detail, Attendance History, Check In, My Requests, Submit Request |
-| `Teacher` | Today, Roster, Correct Attendance, Requests, Request Detail, Request File, Approve Request, Reject Request |
+| `Student` | Today, My Schedules, Schedule Detail, Attendance History, Check In, My Requests, Cancel Request, Submit Request |
+| `Teacher` | Today, Attendance Recap, Roster, Correct Attendance, Requests, Request Detail, Request File, Approve Request, Reject Request |
 | `Homeroom` | Groups, Recap, Recap CSV, Day Grid |
-| `Admin` | Academic years, study groups, enrollments, students, teachers, subjects, rooms, schedules and accounts |
+| `Admin` | Academic years, study groups, enrollments, students, teachers, staffs, subjects, rooms, schedules, accounts and attendance recap. `Get Student` / `Get Teacher` / `Get Staff` / `Get Study Group` / `Get Subject` return one record's profile, class data, attendance and schedule |
 
 Log in with the account that matches the folder before running these: a student for `Student`,
-a teacher for `Teacher`, a wali for `Homeroom`, and an admin for `Admin`.
+a teacher for `Teacher`, a wali for `Homeroom`, and an admin or staff for `Admin`.
 
 Optional query parameters are disabled by default. Enable them in Bruno to send them; leaving
 them off uses the server default. Path and body values come from the local environment, so

@@ -7,11 +7,11 @@ class SchoolSeeder < BaseSeeder
   PASSWORD = 'password123'.freeze
 
   STUDENTS = [
-    { name: 'Ayu Lestari', national_student_id: '0071234561', local_student_id: '26001' },
-    { name: 'Bagas Pratama', national_student_id: '0071234562', local_student_id: '26002' },
-    { name: 'Citra Dewi', national_student_id: '0071234563', local_student_id: '26003' },
-    { name: 'Dimas Saputra', national_student_id: '0071234564', local_student_id: '26004' },
-    { name: 'Eka Putri', national_student_id: '0071234565', local_student_id: '26005' }
+    { name: 'Ayu Lestari', national_student_id: '0071234561', local_student_id: '26001', email: 'siswa@example.com' },
+    { name: 'Bagas Pratama', national_student_id: '0071234562', local_student_id: '26002', email: 'bagas@example.com' },
+    { name: 'Citra Dewi', national_student_id: '0071234563', local_student_id: '26003', email: 'citra@example.com' },
+    { name: 'Dimas Saputra', national_student_id: '0071234564', local_student_id: '26004', email: 'dimas@example.com' },
+    { name: 'Eka Putri', national_student_id: '0071234565', local_student_id: '26005', email: 'eka@example.com' }
   ].freeze
 
   def seed
@@ -24,13 +24,17 @@ class SchoolSeeder < BaseSeeder
     ipa = ensure_subject('IPA', 7)
     budi = ensure_teacher('Budi Santoso', 'T001')
     siti = ensure_teacher('Siti Aminah', 'T002')
+    rina = ensure_staff('Rina Wijaya', 'S001')
     group = ensure_group('7A', 7, year, siti)
     students = ensure_students(group, year)
 
     ensure_schedules(group, room, lab, math, bahasa, ipa, budi, siti)
     ensure_account('guru@example.com', 'Budi Santoso', 'teacher', budi)
     ensure_account('wali@example.com', 'Siti Aminah', 'teacher', siti)
-    ensure_account('siswa@example.com', 'Ayu Lestari', 'student', students.first)
+    ensure_account('staff@example.com', 'Rina Wijaya', 'staff', rina)
+    students.zip(STUDENTS).each do |student, attrs|
+      ensure_account(attrs[:email], attrs[:name], 'student', student)
+    end
   end
 
   private
@@ -70,6 +74,11 @@ class SchoolSeeder < BaseSeeder
       Teacher.create(name: name, employee_number: employee_number)
   end
 
+  def ensure_staff(name, employee_number)
+    Staff.where(employee_number: employee_number).first ||
+      Staff.create(name: name, employee_number: employee_number)
+  end
+
   def ensure_group(name, grade_level, academic_year, homeroom_teacher)
     group = StudyGroup.where(name: name, academic_year_id: academic_year.id).first
     if group
@@ -87,8 +96,9 @@ class SchoolSeeder < BaseSeeder
 
   def ensure_students(group, academic_year)
     STUDENTS.map do |attributes|
+      student_attrs = attributes.reject { |k, _| k == :email }
       student = Student.where(national_student_id: attributes[:national_student_id]).first
-      student ||= Student.create(attributes.merge(cohort_year: academic_year.year[0, 4]))
+      student ||= Student.create(student_attrs.merge(cohort_year: academic_year.year[0, 4]))
 
       enrollment = StudentEnrollment.where(
         student_id: student.id,

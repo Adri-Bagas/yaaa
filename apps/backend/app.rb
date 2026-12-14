@@ -34,11 +34,9 @@ class App < Roda
         r.run UserRoutes
       end
 
-      r.on 'roles' do
-        r.run RoleRoutes
-      end
-
-      # admin routes
+      # admin routes. RoleRoutes stays in the tree for the role-management
+      # service, but it is not mounted: staff accounts are managed from
+      # /api/admin/accounts, not by hand-assigning roles.
       r.on 'admin' do
         r.run AdminRoutes
       end

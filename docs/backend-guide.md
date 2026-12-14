@@ -1,6 +1,6 @@
 # Backend guide
 
-`apps/backend` provides device-bound auth, users and roles. This guide describes the rest of the API the frontend needs. The frontend enrolls or verifies an Ed25519 device and then reads `GET /users/me` to route by role. Use localhost or HTTPS for browser login. If browser data is cleared or the user moves to a new browser, an admin can reset the registered device.
+`apps/backend` provides device-bound auth, users and roles. This guide describes the rest of the API the frontend needs. The frontend enrolls or verifies an Ed25519 device and then reads `GET /users/me` to route by role. Desktop and mobile builds keep the device key in the app; the local preview needs localhost or HTTPS. If app data is cleared or the user moves to a new device, an admin can reset the registered device.
 
 ## 1. What the backend does
 
@@ -9,9 +9,15 @@ HadirKu records per-lesson attendance in a school. There are four kinds of users
 | Role | Who | Main jobs |
 |---|---|---|
 | `student` | Siswa, has a `students` row | Check in to each lesson, see history and stats, send izin/sakit requests |
-| `teacher` | Guru mapel, has a `teachers` row | See own lessons, see the roster live, correct a status with a reason, review requests |
-| `homeroom` | Wali kelas: a teacher set as `homeroom_teacher_id` of a group | Recap of their kelas, CSV export |
-| `admin` | TU, has a `staffs` row or the `admin` role | Manage years, kelas, enrollments, subjects, rooms, schedules and accounts |
+| `teacher` | Guru mapel, has a `teachers` row | See own lessons, see the roster live, correct a status with a reason, review requests, see attendance analytics for own classes |
+| `homeroom` | Wali kelas: a teacher set as `homeroom_teacher_id` of a group | Recap of their kelas, CSV export, attendance analytics for their class |
+| `admin` | TU with the `admin` role | Manage years, kelas, enrollments, subjects, rooms, schedules and accounts; see school-wide attendance |
+| `staff` | TU with the `staff` role | Manage the school data an admin manages, except accounts: students, teachers, staffs, years, kelas, subjects, rooms and schedules; see school-wide attendance |
+
+Staff accounts stay out of `/admin/accounts`; only an `admin` may create, reset,
+deactivate or reset the device of a login account. The generic `/users` CRUD
+and `/roles` routes are not mounted, so a student or staff JWT cannot list
+every user.
 
 One user can have several roles (a teacher who is also wali). Roles come from data, not from a single column: compute them per request.
 
@@ -87,6 +93,14 @@ The cron must run in the same timezone as the app, because the window is built f
 - The default range runs from the semester start (1 July or 1 January) to today. Refuse `to < from` and ranges over a year.
 - The CSV is UTF-8 with a BOM, so Excel reads names correctly.
 
+### School-wide attendance
+
+- `GET /api/admin/attendance-recap` uses the active academic year and returns the overall rate, one row per class and one row per subject. `study_group_id` and `subject_id` filter the totals and breakdowns.
+- The rate uses recorded rows only and the same `(present + late) / total` rule as the homeroom recap; a class or subject with no recorded meeting has a null percent.
+- Only active enrollments are counted, so a transferred student's old attendance does not inflate the current class. Both admin and staff may read it.
+- The admin/teacher profile pages include each student's or class's attendance, with the same 75% threshold. Class and subject detail pages use `GET /api/admin/study-groups/:id` and `GET /api/admin/subjects/:id` for the same recap plus their students, schedules and teachers.
+- `GET /api/teacher/attendance-recap` returns the same overall / per-class / per-subject shape scoped to the caller: the classes they teach and the classes they are wali of. In a taught class only their own lessons count; in a homeroom class every subject counts, because the wali already owns that recap. Filters are limited to that scope, so another class or subject answers 404.
+
 ### Admin
 
 - Exactly one academic year is active. Switch it in one transaction.
@@ -103,7 +117,7 @@ The cron must run in the same timezone as the app, because the window is built f
 - **Times.** Send `start_time`/`end_time` as `HH:MM`. Admin input accepts `07.00` or `07:00`. Send timestamps with the server offset (`+07:00`), never bare UTC: the app shows the server's wall clock.
 - **Period number (`ke-N`).** This is the lesson's position among its group's lessons that day, ordered by start time and counted from 1.
 - **Counts.** `none` means the student has no record yet ("belum absen"). It is its own state, not `absent`.
-- **Error messages reach users as they are.** Write them in Bahasa Indonesia, sentence case, without a trailing period.
+- **Error responses.** The backend sends snake_case codes (`{"errors":["..."]}` or `{"error":"..."}`); the frontend translates them to Indonesian in one dictionary. Do not put user-facing English in raw Sequel validation messages.
 - **CORS.** In development the frontend runs on another origin (Vite, or Tauri). Allow `Authorization` and `Content-Type` headers. The original `config.ru` already used `rack-cors` for this.
 
 ## 4. Data model
@@ -113,7 +127,7 @@ The existing migrations were written before this guide; they are in git history 
 | Table | Key columns |
 |---|---|
 | `users` | name, email (unique), password_hash, is_active, last_login_at, soft delete |
-| `roles`, `user_roles` | `admin`, `teacher`, `student`; unique (user_id, role_id) |
+| `roles`, `user_roles` | `admin`, `staff`, `teacher`, `student`; unique (user_id, role_id) |
 | `students` | national_student_id (NISN, unique), local_student_id (NIS, unique), name, cohort_year, user_id |
 | `teachers` | employee_number (unique), name, work_email, user_id |
 | `staffs` | employee_number, name, user_id (TU) |

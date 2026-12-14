@@ -2,7 +2,7 @@
 class EnrollmentsController < Controller
   # POST /api/admin/enrollments
   def create
-    authorize!('admin')
+    authorize!('admin', 'staff')
     payload = parse_json_object
 
     result = Enrollments::CreateService.call(attributes: payload)
@@ -13,7 +13,7 @@ class EnrollmentsController < Controller
 
   # DELETE /api/admin/enrollments/:id
   def destroy(id = params[:id])
-    authorize!('admin')
+    authorize!('admin', 'staff')
 
     result = Enrollments::RemoveService.call(id: id)
     if result.success?

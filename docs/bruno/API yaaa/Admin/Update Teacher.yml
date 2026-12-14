@@ -1,0 +1,30 @@
+info:
+  name: Update Teacher
+  type: http
+  seq: 36
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/teachers/{{teacher_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Ibu Sari",
+        "employee_number": "1987654321"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a teacher's school data. Admin and staff may call this. The linked
+  login account is not editable here, and sending user_id is rejected with
+  422 user_id_not_editable.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

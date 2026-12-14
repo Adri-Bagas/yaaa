@@ -29,8 +29,9 @@ class AdminRoutes < Roda
       end
 
       # PUT /api/admin/study-groups/:id
-      r.put Integer do |id|
-        StudyGroupsController.new(r, response, r.params.merge(id: id)).update
+      r.is Integer do |id|
+        r.get { StudyGroupsController.new(r, response, r.params.merge(id: id)).show }
+        r.put { StudyGroupsController.new(r, response, r.params.merge(id: id)).update }
       end
 
       # GET /api/admin/study-groups & POST /api/admin/study-groups
@@ -53,8 +54,21 @@ class AdminRoutes < Roda
       end
     end
 
+    # /api/admin/attendance-recap
+    r.on 'attendance-recap' do
+      r.is do
+        r.get { AttendanceRecapsController.new(r, response, r.params).index }
+      end
+    end
+
     # /api/admin/students
     r.on 'students' do
+      # GET /api/admin/students/:id & PUT /api/admin/students/:id
+      r.is Integer do |id|
+        r.get { StudentsController.new(r, response, r.params.merge(id: id)).show }
+        r.put { StudentsController.new(r, response, r.params.merge(id: id)).update }
+      end
+
       # GET /api/admin/students
       r.is do
         r.get { StudentsController.new(r, response, r.params).index }
@@ -63,9 +77,29 @@ class AdminRoutes < Roda
 
     # /api/admin/teachers
     r.on 'teachers' do
+      # GET /api/admin/teachers/:id & PUT /api/admin/teachers/:id
+      r.is Integer do |id|
+        r.get { TeachersController.new(r, response, r.params.merge(id: id)).show }
+        r.put { TeachersController.new(r, response, r.params.merge(id: id)).update }
+      end
+
       # GET /api/admin/teachers
       r.is do
         r.get { TeachersController.new(r, response, r.params).index }
+      end
+    end
+
+    # /api/admin/staffs
+    r.on 'staffs' do
+      # GET /api/admin/staffs/:id & PUT /api/admin/staffs/:id
+      r.is Integer do |id|
+        r.get { StaffsController.new(r, response, r.params.merge(id: id)).show }
+        r.put { StaffsController.new(r, response, r.params.merge(id: id)).update }
+      end
+
+      # GET /api/admin/staffs
+      r.is do
+        r.get { StaffsController.new(r, response, r.params).index }
       end
     end
 

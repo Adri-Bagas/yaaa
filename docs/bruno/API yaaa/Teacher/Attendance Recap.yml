@@ -1,0 +1,36 @@
+info:
+  name: Attendance Recap
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{app_url}}/teacher/attendance-recap"
+  params:
+    - name: study_group_id
+      value: "{{study_group_id}}"
+      type: query
+      description: Limit the recap to one class the teacher teaches or leads
+      disabled: true
+    - name: subject_id
+      value: "{{subject_id}}"
+      type: query
+      description: Limit the recap to one subject in the teacher's own classes
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  The teacher's own attendance analytics for the active academic year: overall,
+  per class and per subject, with the same 75% threshold as the admin school
+  recap. It covers the classes the teacher teaches and the classes they are wali
+  of (a wali sees every subject of their class). `options` lists the classes and
+  subjects available as filters.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

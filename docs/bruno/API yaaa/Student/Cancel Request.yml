@@ -1,0 +1,23 @@
+info:
+  name: Cancel Request
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{app_url}}/attendance-requests/{{request_id}}/cancel"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  A student withdraws their own request while it is still on_review. Ends
+  with 409 request_already_processed once a teacher accepted or rejected it,
+  and 403 forbidden for another student's request.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

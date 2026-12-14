@@ -1,0 +1,30 @@
+info:
+  name: Update Staff
+  type: http
+  seq: 38
+
+http:
+  method: PUT
+  url: "{{app_url}}/admin/staffs/{{staff_id}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Petugas TU",
+        "employee_number": "T001"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Edit a staff profile. Admin and staff may call this. The linked login
+  account is not editable here, and sending user_id is rejected with
+  422 user_id_not_editable.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

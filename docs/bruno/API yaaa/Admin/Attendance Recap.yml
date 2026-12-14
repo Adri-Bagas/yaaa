@@ -1,0 +1,35 @@
+info:
+  name: Attendance Recap
+  type: http
+  seq: 42
+
+http:
+  method: GET
+  url: "{{app_url}}/admin/attendance-recap"
+  params:
+    - name: study_group_id
+      value: "{{study_group_id}}"
+      type: query
+      description: Limit the recap to one class
+      disabled: true
+    - name: subject_id
+      value: "{{subject_id}}"
+      type: query
+      description: Limit the recap to one subject
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+docs: |-
+  Attendance rate for the active academic year: overall, per class and per
+  subject. Present and late both count as attended; percent is null until a
+  meeting is recorded. Enable the filters to drill into one class or subject.
+  Admin and staff may read this.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

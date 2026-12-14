@@ -2,7 +2,7 @@
 class AcademicYearsController < Controller
   # GET /api/admin/academic-years
   def index
-    authorize!('admin')
+    authorize!('admin', 'staff')
 
     years = AcademicYear.order(Sequel.desc(:year)).all
     year_ids = years.map(&:id)
@@ -23,13 +23,13 @@ class AcademicYearsController < Controller
 
   # POST /api/admin/academic-years
   def create
-    authorize!('admin')
+    authorize!('admin', 'staff')
     render_service(AcademicYears::CreateService.call(attributes: parse_json_object))
   end
 
   # POST /api/admin/academic-years/:id/activate
   def activate(id = params[:id])
-    authorize!('admin')
+    authorize!('admin', 'staff')
     render_service(AcademicYears::ActivateService.call(id: id))
   end
 end

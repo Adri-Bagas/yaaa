@@ -7,7 +7,7 @@ variables:
     value: ""
     description: JWT captured after Enroll Device or Verify Device
   - name: enrollment_token
-    value: C4cdwSCVfwSFN9DCAnYOofHaldcxJ_bQwzzf7fKfwRw
+    value: p8VAtn1VnqnH4Sepcz9k7DBgZdlXac6LNksv_SZUeYE
     description: Short-lived token captured by Login when status is enroll_required
   - name: nonce
     value: kzrMI1xRrzn/dR297rls+6qVzzw+TN/Xi2LOhyAjQr4=
@@ -34,52 +34,28 @@ variables:
     value: ""
     description: X-Device-Signature from device-flow sign-checkin or sign-request
   - name: login_email
-    value: admin@example.com
+    value: user@example.com
     description: Account used by the Login request
   - name: login_password
     value: password123
     description: Password used by the Login request
   - name: user_id
     value: "13"
-    description: Target user id (Get User, Assign Role, Revoke Role)
-  - name: new_user_name
-    value: New User
-    description: Name used by Create User
-  - name: new_user_email
-    value: new-user@example.com
-    description: Email used by Create User
-  - name: new_user_password
-    value: password123
-    description: Password used by Create User
-  - name: new_user_role
-    value: student
-    description: Role assigned by Create User
+    description: Target user id for Auth / Admin Reset Device
+  - name: staff_id
+    value: "1"
+    description: Target staff profile id for Update Staff
   - name: update_me_name
     value: Updated Me
     description: Name used by Update Me
-  - name: update_user_name
-    value: Updated User
-    description: Name used by Update User
-  - name: update_user_email
-    value: updated-user@example.com
-    description: Email used by Update User
-  - name: update_user_role
-    value: teacher
-    description: Role used by Update User
   - name: current_password
     value: password123
     description: Current password for Change Password when acting as yourself
   - name: new_password
     value: newpassword123
     description: New password used by Change Password
-  - name: role_id
-    value: "9"
-    description: Target role id for Delete Role
-  - name: new_role_name
-    value: test-role
-    description: Role name used by Create Role
   - name: date
-    value: "2026-12-03"
+    value: 2026-12-03
     description: Date used by attendance, roster, request and homeroom requests
   - name: from
     value: ""
@@ -184,10 +160,10 @@ variables:
     value: "1"
     description: Admin schedule day_of_week (1 Senin .. 7 Minggu)
   - name: schedule_start
-    value: "07:00"
+    value: 07:00
     description: Lesson start time (HH:MM or HH.MM)
   - name: schedule_end
-    value: "07:40"
+    value: 07:40
     description: Lesson end time (HH:MM or HH.MM)
   - name: account_kind
     value: student

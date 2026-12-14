@@ -36,6 +36,16 @@ class TeachingController < Controller
     })
   end
 
+  # GET /api/teacher/attendance-recap?study_group_id=&subject_id=
+  def recap
+    authorize!('teacher')
+
+    result = Teaching::RecapService.call(user: current_user, filters: params)
+    return render_service(result) if result.failure?
+
+    json_response(result.data)
+  end
+
   # PUT /api/teacher/attendances  { schedule_id, student_id, date, status, reason }
   def correct
     authorize!('teacher')

@@ -11,6 +11,7 @@ class AdminTimetableRoutes < Roda
       end
 
       r.is Integer do |id|
+        r.get { SubjectsController.new(r, response, id: id).show }
         r.put { SubjectsController.new(r, response, id: id).update }
         r.delete { SubjectsController.new(r, response, id: id).destroy }
       end

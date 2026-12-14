@@ -12,6 +12,11 @@ class TeacherRoutes < Roda
       TeachingController.new(r, response, r.params).today
     end
 
+    # GET /api/teacher/attendance-recap
+    r.get 'attendance-recap' do
+      TeachingController.new(r, response, r.params).recap
+    end
+
     # GET /api/teacher/schedules/:id/roster
     r.get 'schedules', Integer, 'roster' do |id|
       TeachingController.new(r, response, r.params.merge(id: id)).roster

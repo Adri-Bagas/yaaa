@@ -1,3 +1,6 @@
+# Role management is not mounted in app.rb. Account creation assigns the role
+# through /api/admin/accounts; this route class stays for the roles service and
+# a future role-management screen.
 class RoleRoutes < Roda
   plugin :json
   plugin :halt

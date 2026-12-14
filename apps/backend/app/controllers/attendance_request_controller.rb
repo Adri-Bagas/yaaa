@@ -10,6 +10,16 @@ class AttendanceRequestController < Controller
     json_response(AttendanceRequestSerializer.render_as_hash(result.data))
   end
 
+  # POST /api/attendance-requests/:id/cancel
+  def cancel(id = params[:id])
+    authorize!("student")
+
+    result = Attendances::RequestCancelService.call(user: current_user, request_id: id)
+    return render_service(result) if result.failure?
+
+    json_response(AttendanceRequestSerializer.render_as_hash(result.data[:request]), status: result.status)
+  end
+
   # POST /api/attendance-requests (multipart)
   def create
     authorize!("student")

@@ -2,7 +2,7 @@
 class TeachersController < Controller
   # GET /api/admin/teachers
   def index
-    authorize!('admin')
+    authorize!('admin', 'staff')
 
     dataset = Helpers::Searchable.apply(Teacher.active, request.params['q'], Teacher::SEARCH_COLUMNS)
     teachers = dataset.eager(:user).order(:name).all
@@ -32,5 +32,17 @@ class TeachersController < Controller
         homeroom_names_by_teacher_id: homeroom_names
       )
     )
+  end
+
+  # GET /api/admin/teachers/:id
+  def show(id = params[:id])
+    authorize!('admin', 'staff')
+    render_service(Teachers::ShowService.call(id: id))
+  end
+
+  # PUT /api/admin/teachers/:id
+  def update(id = params[:id])
+    authorize!('admin', 'staff')
+    render_service(Teachers::UpdateService.call(id: id, attributes: parse_json_object))
   end
 end
