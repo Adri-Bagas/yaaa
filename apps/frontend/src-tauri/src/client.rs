@@ -9,15 +9,33 @@ use std::sync::OnceLock;
 use tauri::{AppHandle, Manager};
 
 /// Override with `YAAA_API_BASE` when pointing at a deployed backend.
-/// The default is plain HTTP; enable a TLS feature on `reqwest` for HTTPS.
 fn api_base() -> String {
-    std::env::var("YAAA_API_BASE").unwrap_or_else(|_| "http://localhost:3000/api".to_string())
+    std::env::var("YAAA_API_BASE").unwrap_or_else(|_| "https://weights-residence-rebate-facilities.trycloudflare.com/api".to_string())
 }
 
 static HTTP: OnceLock<Client> = OnceLock::new();
 
+#[cfg(target_os = "android")]
+fn build_http_client() -> Client {
+    // On Android, rustls-platform-verifier requires JNI setup from Java/Kotlin.
+    // Using bundled Mozilla root CAs via `tls_certs_only` avoids that and works
+    // for standard HTTPS endpoints (including Cloudflare Tunnel).
+    let certs = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .filter_map(|der| reqwest::Certificate::from_der(der.as_ref()).ok());
+    Client::builder()
+        .tls_certs_only(certs)
+        .build()
+        .expect("failed to build Android HTTP client")
+}
+
+#[cfg(not(target_os = "android"))]
+fn build_http_client() -> Client {
+    Client::new()
+}
+
 fn http() -> &'static Client {
-    HTTP.get_or_init(Client::new)
+    HTTP.get_or_init(build_http_client)
 }
 
 #[derive(Serialize)]

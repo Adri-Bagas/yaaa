@@ -1,12 +1,12 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import Icon from "$lib/ui/Icon.svelte";
 
-  // Text-only tabs: a timetable's column heads, not an icon bar
   const items = [
-    { href: "/beranda", label: "Hari ini" },
-    { href: "/kelas", label: "Jadwal" },
-    { href: "/statistik", label: "Rekap" },
-    { href: "/profil", label: "Saya" },
+    { href: "/beranda", label: "Hari ini", icon: "home" as const },
+    { href: "/kelas", label: "Jadwal", icon: "calendar" as const },
+    { href: "/statistik", label: "Rekap", icon: "chart" as const },
+    { href: "/profil", label: "Saya", icon: "user" as const },
   ];
 </script>
 
@@ -17,10 +17,13 @@
       <a
         href={item.href}
         aria-current={active ? "page" : undefined}
-        class="relative flex h-14 flex-1 items-center justify-center text-[13px] font-semibold transition-colors {active ? 'text-ink' : 'text-ink-2 hover:text-ink'}"
+        class="relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors {active
+          ? 'text-action'
+          : 'text-ink-3 hover:text-ink'}"
       >
-        {#if active}<span class="absolute top-0 h-[3px] w-8 rounded-b-sm bg-action"></span>{/if}
-        {item.label}
+        {#if active}<span aria-hidden="true" class="absolute top-0 h-[3px] w-8 rounded-b-sm bg-action"></span>{/if}
+        <Icon name={item.icon} size={20} />
+        <span>{item.label}</span>
       </a>
     {/each}
   </div>

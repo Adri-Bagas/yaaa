@@ -22,18 +22,26 @@
   // Jam ke-N follows the order of today's lessons
   const period = (c: TodayClass) => (classes ?? []).findIndex((x) => x.id === c.id) + 1;
 
-  // One line under the date that says what to do next
-  const nextLine = $derived.by(() => {
-    if (!classes?.length) return "Tidak ada pelajaran hari ini";
-    const open = classes.find((c) => c.window === "open" && !c.attendance);
-    if (open) return `Absen jam ke-${period(open)} (${open.subject}) sedang dibuka`;
-    const upcoming = classes.find((c) => c.window === "upcoming");
-    if (upcoming) {
-      const mins = Math.ceil(minutesOf(upcoming.start_time) - minutesNow(now));
-      return mins <= 60 ? `Jam ke-${period(upcoming)} dimulai ${mins} menit lagi` : `Jam ke-${period(upcoming)} mulai pukul ${hhmm(upcoming.start_time)}`;
-    }
-    return "Semua pelajaran hari ini sudah lewat";
+  const todayAttended = $derived(
+    (classes ?? []).filter((c) => c.attendance && (c.attendance.status === "present" || c.attendance.status === "late")).length,
+  );
+
+  // Priority: open check-in waiting -> currently in-session by clock -> open window already checked in
+  const currentLesson = $derived.by(() => {
+    if (!classes?.length) return null;
+    const m = minutesNow(now);
+    return (
+      classes.find((c) => c.window === "open" && !c.attendance) ??
+      classes.find((c) => m >= minutesOf(c.start_time) && m < minutesOf(c.end_time)) ??
+      classes.find((c) => c.window === "open") ??
+      null
+    );
   });
+
+  const nextUpcoming = $derived((classes ?? []).find((c) => c.window === "upcoming") ?? null);
+  const nextUpcomingMins = $derived(
+    nextUpcoming ? Math.ceil(minutesOf(nextUpcoming.start_time) - minutesNow(now)) : null,
+  );
 
   async function checkIn(c: TodayClass) {
     checkInError = "";
@@ -72,90 +80,321 @@
 
 <header class="bg-band px-5 pt-[calc(var(--safe-top)+20px)] pb-5 text-band-ink">
   <div class="mx-auto max-w-[390px]">
-    <div class="flex items-baseline justify-between gap-3">
-      <h1 class="text-[22px] font-bold">{longDate(now)}</h1>
-      {#if me?.student?.study_group}<span class="shrink-0 text-sm text-band-ink-2">Kelas {me.student.study_group}</span>{/if}
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="truncate text-[22px] font-bold">{longDate(now)}</h1>
+      {#if me?.student?.study_group}
+        <span class="shrink-0 rounded-[var(--radius-chip)] bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-band-ink">
+          Kelas {me.student.study_group}
+        </span>
+      {/if}
     </div>
-    <p class="mt-2 text-sm text-band-ink-2">
-      Sekarang <span class="font-semibold text-band-ink">{clock(now)}</span> · {nextLine}
+    <p class="mt-1.5 flex items-center gap-1.5 text-sm text-band-ink-2">
+      <Icon name="clock" size={15} class="shrink-0" />
+      <span class="truncate">
+        Sekarang <span class="font-semibold text-band-ink">{clock(now)} WIB</span>{me?.name ? ` · ${me.name}` : ""}
+      </span>
     </p>
-    {#if stats.percent !== null}
-      <p class="mt-1 text-sm text-band-ink-2">
-        Kehadiranmu <span class="font-semibold text-band-ink">{stats.percent}%</span> · {stats.hadir} hadir · {stats.izin} izin/sakit · {stats.alpa} alpa
-      </p>
-    {/if}
   </div>
 </header>
 
-<main class="mx-auto max-w-[430px] pb-24">
-  <h2 class="sr-only">Jadwal hari ini</h2>
+<main class="mx-auto flex max-w-[430px] flex-col gap-5 px-5 pt-5 pb-28">
   {#if error}
-    <p role="alert" class="m-5 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
-  {:else if classes === null}
-    <p class="p-5 text-sm text-ink-2">Memuat jadwal…</p>
-  {:else if classes.length === 0}
-    <div class="m-5 rounded-[var(--radius-card)] border border-dashed border-rule p-6 text-center">
-      {#if enrolled}
-        <p class="font-semibold">Tidak ada pelajaran hari ini</p>
-        <p class="mt-1 text-sm text-ink-2">Jadwal minggu ini ada di menu Jadwal</p>
-        <a href="/kelas" class="mt-4 inline-flex h-12 items-center rounded-[var(--radius-control)] px-4 text-sm font-semibold text-action hover:bg-sunken">Buka jadwal</a>
-      {:else}
-        <p class="font-semibold">Belum terdaftar di kelas mana pun</p>
-        <p class="mt-1 text-sm text-ink-2">Jadwal muncul setelah wali kelas atau TU mendaftarkanmu</p>
-      {/if}
-    </div>
-  {:else}
-    <ol>
-      {#each classes as c (c.id)}
-        {@const a = c.attendance}
-        {@const open = c.window === "open"}
-        {@const justIn = !!a && (a.status === "present" || a.status === "late") && c.window === "open"}
-        <li class="grid grid-cols-[68px_1fr] border-b border-rule {open ? 'bg-raised' : ''}">
-          <div class="pt-4 pl-5 text-sm font-bold">
-            <span class="block text-[12px] font-semibold text-ink-3">ke-{period(c)}</span>
-            {hhmm(c.start_time)}<span class="block font-normal text-ink-3">{hhmm(c.end_time)}</span>
-          </div>
-          <div class="border-l border-rule py-4 pr-5 pl-3">
-            <a href="/presensi/{c.id}" class="group block">
-              <p class="flex items-center gap-2 font-bold">
-                <span class="size-2.5 shrink-0 rounded-[2px]" style="background: {subjectTone(c.subject)}"></span>
-                <span class="group-hover:underline group-hover:underline-offset-4">{c.subject}</span>
-              </p>
-              <p class="mt-1 flex items-center gap-2 text-sm text-ink-2">
-                {#if a}
-                  <span class="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] font-semibold {STATUS_TONE[a.status]}">
-                    <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
-                  </span>
-                  {c.room}{a.check_in_time ? ` · ${clock(new Date(a.check_in_time))}` : ""}
-                {:else}
-                  {c.room} · {WINDOW_LABEL[c.window]}
-                  {#if c.needs_location && (c.window === "upcoming" || c.window === "open")}<span class="inline-flex items-center gap-1"><Icon name="map-pin" size={14} />Cek lokasi, nyalakan GPS</span>{/if}
-                {/if}
-              </p>
-            </a>
-            {#if (open && !a) || justIn}
-              <div class="mt-4"><WindowStrip start={c.start_time} end={c.end_time} {now} filled={justIn} /></div>
-            {/if}
-            {#if open && !a}
-              <div class="mt-3"><SlideCheckIn label="Geser untuk absen" busyLabel={c.needs_location ? "Mencari lokasimu…" : "Mencatat…"} onCheckIn={() => checkIn(c)} /></div>
-              {#if checkInError}
-                <p role="alert" class="mt-2 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{checkInError}</p>
-                {#if c.needs_location}<p class="mt-2 text-[13px] text-ink-2">Sudah di kelas tapi lokasi tetap gagal? Minta guru mapel mencatat kehadiranmu, guru bisa mengoreksi status</p>{/if}
+    <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {/if}
+
+  <!-- 1. Highlight Absensi -->
+  <section aria-labelledby="highlight-absensi">
+    {#if classes === null && !error}
+      <div class="animate-pulse rounded-[var(--radius-card)] border border-rule bg-raised p-4 shadow-[var(--shadow-card)]">
+        <div class="h-3 w-32 rounded bg-sunken"></div>
+        <div class="mt-3 h-8 w-20 rounded bg-sunken"></div>
+        <div class="mt-3 h-2 w-full rounded-full bg-sunken"></div>
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <div class="h-14 rounded-[var(--radius-control)] bg-sunken"></div>
+          <div class="h-14 rounded-[var(--radius-control)] bg-sunken"></div>
+          <div class="h-14 rounded-[var(--radius-control)] bg-sunken"></div>
+        </div>
+      </div>
+    {:else}
+      <div class="rounded-[var(--radius-card)] border border-rule bg-raised p-4 shadow-[var(--shadow-card)]">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="highlight-absensi" class="text-xs font-semibold tracking-wide text-ink-3 uppercase">
+              Ringkasan absensimu
+            </h2>
+            <div class="mt-1 flex items-baseline gap-2.5">
+              <span class="text-3xl font-bold tracking-tight text-ink">
+                {stats.percent !== null ? `${stats.percent}%` : "–"}
+              </span>
+              {#if classes && classes.length > 0}
+                <span class="rounded-[var(--radius-chip)] bg-sunken px-2 py-0.5 text-xs font-semibold text-ink-2">
+                  {todayAttended}/{classes.length} hari ini
+                </span>
               {/if}
-            {/if}
-            {#if a?.status === "absent"}
-              <a href="/izin" class="mt-2 inline-flex h-11 items-center text-sm font-semibold text-action hover:underline">Ajukan izin untuk hari ini</a>
-            {/if}
+            </div>
           </div>
-        </li>
-      {/each}
-    </ol>
-    {#if classes.some((c) => !c.attendance)}
-      <a href="/izin" class="mx-5 mt-4 flex h-12 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-rule bg-raised px-4 text-sm font-semibold transition-colors hover:bg-sunken">
-        <span class="flex items-center gap-2"><Icon name="plus" size={18} class="shrink-0 text-ink-3" />Tidak bisa sekolah hari ini? Ajukan izin atau sakit</span>
-        <Icon name="next" size={18} class="shrink-0 text-ink-3" />
-      </a>
+          <a
+            href="/statistik"
+            class="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold text-action transition-colors hover:bg-sunken"
+          >
+            <span>Rekap</span>
+            <Icon name="next" size={16} />
+          </a>
+        </div>
+
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+          <div
+            class="h-full rounded-full bg-present transition-[width] duration-300"
+            style="width: {stats.percent ?? 0}%"
+          ></div>
+        </div>
+
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-[var(--radius-control)] bg-present-soft px-2 py-2 text-present-ink">
+            <span class="block text-lg font-bold leading-tight">{stats.hadir}</span>
+            <span class="block text-[11px] font-semibold">Hadir</span>
+          </div>
+          <div class="rounded-[var(--radius-control)] bg-leave-soft px-2 py-2 text-leave-ink">
+            <span class="block text-lg font-bold leading-tight">{stats.izin}</span>
+            <span class="block text-[11px] font-semibold">Izin/Sakit</span>
+          </div>
+          <div class="rounded-[var(--radius-control)] bg-absent-soft px-2 py-2 text-absent-ink">
+            <span class="block text-lg font-bold leading-tight">{stats.alpa}</span>
+            <span class="block text-[11px] font-semibold">Alpa</span>
+          </div>
+        </div>
+      </div>
     {/if}
+  </section>
+
+  <!-- 2. Jadwal yang Sedang Berjalan Sekarang -->
+  <section aria-labelledby="sedang-berjalan" class="space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="sedang-berjalan" class="flex items-center gap-2 text-sm font-bold text-ink">
+        {#if currentLesson}
+          <span aria-hidden="true" class="size-2 rounded-full bg-now"></span>
+        {:else}
+          <Icon name="clock" size={15} class="text-ink-3" />
+        {/if}
+        <span>Sedang berjalan</span>
+      </h2>
+      <span class="text-xs font-semibold text-ink-3">{clock(now)} WIB</span>
+    </div>
+
+    {#if classes === null && !error}
+      <div class="animate-pulse rounded-[var(--radius-card)] border border-rule bg-raised p-4 shadow-[var(--shadow-card)]">
+        <div class="h-3.5 w-36 rounded bg-sunken"></div>
+        <div class="mt-2.5 h-5 w-48 rounded bg-sunken"></div>
+        <div class="mt-3 h-12 rounded-full bg-sunken"></div>
+      </div>
+    {:else if currentLesson}
+      {@const a = currentLesson.attendance}
+      {@const open = currentLesson.window === "open"}
+      {@const justIn = !!a && (a.status === "present" || a.status === "late") && open}
+      <div class="rounded-[var(--radius-card)] border-2 border-action/40 bg-raised p-4 shadow-[var(--shadow-card)]">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-ink-2">
+            Jam ke-{period(currentLesson)} · {hhmm(currentLesson.start_time)}–{hhmm(currentLesson.end_time)}
+          </span>
+          {#if a}
+            <span class="inline-flex items-center gap-1.5 rounded-[var(--radius-chip)] px-2 py-0.5 text-xs font-semibold {STATUS_TONE[a.status]}">
+              <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
+            </span>
+          {:else if open}
+            <span class="rounded-[var(--radius-chip)] bg-present-soft px-2 py-0.5 text-xs font-semibold text-present-ink">
+              Absen dibuka
+            </span>
+          {:else}
+            <span class="rounded-[var(--radius-chip)] bg-sunken px-2 py-0.5 text-xs font-semibold text-ink-2">
+              {WINDOW_LABEL[currentLesson.window]}
+            </span>
+          {/if}
+        </div>
+
+        <a href="/presensi/{currentLesson.id}" class="group mt-2 flex items-center justify-between gap-2">
+          <span class="flex min-w-0 items-center gap-2 text-lg font-bold text-ink">
+            <span class="size-3 shrink-0 rounded-[2px]" style="background: {subjectTone(currentLesson.subject)}"></span>
+            <span class="truncate group-hover:underline group-hover:underline-offset-4">{currentLesson.subject}</span>
+          </span>
+          <Icon name="next" size={18} class="shrink-0 text-ink-3" />
+        </a>
+
+        <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+          <span class="inline-flex items-center gap-1">
+            <Icon name="room" size={14} class="shrink-0 text-ink-3" />
+            <span>{currentLesson.room}</span>
+          </span>
+          {#if a?.check_in_time}
+            <span>· Masuk {clock(new Date(a.check_in_time))}</span>
+          {:else if !a && currentLesson.needs_location && open}
+            <span class="inline-flex items-center gap-1 text-xs font-semibold text-ink-2">
+              <Icon name="map-pin" size={13} />
+              <span>Cek lokasi, nyalakan GPS</span>
+            </span>
+          {/if}
+        </p>
+
+        {#if (open && !a) || justIn || currentLesson.window === "closed"}
+          <div class="mt-3.5">
+            <WindowStrip start={currentLesson.start_time} end={currentLesson.end_time} {now} filled={justIn} />
+          </div>
+        {/if}
+
+        {#if open && !a}
+          <div class="mt-3">
+            <SlideCheckIn
+              label="Geser untuk absen"
+              busyLabel={currentLesson.needs_location ? "Mencari lokasimu…" : "Mencatat…"}
+              onCheckIn={() => checkIn(currentLesson)}
+            />
+          </div>
+          {#if checkInError}
+            <p role="alert" class="mt-2.5 rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">
+              {checkInError}
+            </p>
+            {#if currentLesson.needs_location}
+              <p class="mt-2 text-[13px] text-ink-2">
+                Sudah di kelas tapi lokasi tetap gagal? Minta guru mapel mencatat kehadiranmu, guru bisa mengoreksi status
+              </p>
+            {/if}
+          {/if}
+        {/if}
+
+        {#if a?.status === "absent"}
+          <a href="/izin" class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline">
+            Ajukan izin untuk hari ini
+          </a>
+        {/if}
+      </div>
+    {:else if classes}
+      <div class="rounded-[var(--radius-card)] border border-rule bg-raised p-4 shadow-[var(--shadow-card)]">
+        {#if nextUpcoming}
+          <p class="text-sm font-semibold text-ink">Tidak ada pelajaran saat ini</p>
+          <p class="mt-1 text-sm text-ink-2">
+            Berikutnya: <span class="font-semibold text-ink">{nextUpcoming.subject}</span> (Jam ke-{period(nextUpcoming)})
+          </p>
+          <p class="mt-0.5 text-xs text-ink-3">
+            {hhmm(nextUpcoming.start_time)}–{hhmm(nextUpcoming.end_time)} · {nextUpcoming.room}
+            {#if nextUpcomingMins !== null}
+              · {nextUpcomingMins > 0 && nextUpcomingMins <= 60
+                ? `Mulai ${nextUpcomingMins} menit lagi`
+                : `Mulai pukul ${hhmm(nextUpcoming.start_time)}`}
+            {/if}
+          </p>
+        {:else if classes.length > 0}
+          <p class="text-sm font-semibold text-ink">Semua pelajaran hari ini sudah selesai</p>
+          <p class="mt-1 text-xs text-ink-2">Cek ringkasan kehadiranmu di menu Rekap atau jadwal esok hari di menu Jadwal.</p>
+        {:else if enrolled}
+          <div class="py-2 text-center">
+            <p class="font-semibold text-ink">Tidak ada pelajaran hari ini</p>
+            <p class="mt-1 text-sm text-ink-2">Jadwal minggu ini ada di menu Jadwal</p>
+            <a
+              href="/kelas"
+              class="mt-3 inline-flex h-11 items-center rounded-[var(--radius-control)] px-4 text-sm font-semibold text-action transition-colors hover:bg-sunken"
+            >
+              Buka jadwal
+            </a>
+          </div>
+        {:else}
+          <div class="py-2 text-center">
+            <p class="font-semibold text-ink">Belum terdaftar di kelas mana pun</p>
+            <p class="mt-1 text-sm text-ink-2">Jadwal muncul setelah wali kelas atau TU mendaftarkanmu</p>
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </section>
+
+  <!-- 3. Jadwal Saya Hari Ini -->
+  {#if classes === null && !error}
+    <section aria-labelledby="jadwal-hari-ini" class="space-y-2.5">
+      <h2 id="jadwal-hari-ini" class="text-sm font-bold text-ink">Jadwalmu hari ini</h2>
+      <div class="animate-pulse divide-y divide-rule overflow-hidden rounded-[var(--radius-card)] border border-rule bg-raised shadow-[var(--shadow-card)]">
+        {#each [1, 2, 3] as n (n)}
+          <div class="flex gap-3 p-4">
+            <div class="h-10 w-12 rounded bg-sunken"></div>
+            <div class="flex-1 space-y-2">
+              <div class="h-4 w-36 rounded bg-sunken"></div>
+              <div class="h-3 w-24 rounded bg-sunken"></div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    </section>
+  {:else if classes && classes.length > 0}
+    <section aria-labelledby="jadwal-hari-ini" class="space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="jadwal-hari-ini" class="text-sm font-bold text-ink">
+          Jadwalmu hari ini <span class="font-normal text-ink-3">({classes.length} jam)</span>
+        </h2>
+        <a
+          href="/kelas"
+          class="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold text-action transition-colors hover:bg-sunken"
+        >
+          <span>Mingguan</span>
+          <Icon name="next" size={16} />
+        </a>
+      </div>
+
+      <ol class="overflow-hidden rounded-[var(--radius-card)] border border-rule bg-raised shadow-[var(--shadow-card)]">
+        {#each classes as c (c.id)}
+          {@const a = c.attendance}
+          {@const isCurrent = currentLesson?.id === c.id}
+          <li class="grid grid-cols-[64px_1fr] border-b border-rule last:border-b-0 {isCurrent ? 'bg-action-soft/35' : ''}">
+            <div class="py-3.5 pl-4 text-sm font-bold">
+              <span class="block text-[11px] font-semibold text-ink-3">ke-{period(c)}</span>
+              {hhmm(c.start_time)}<span class="block font-normal text-ink-3">{hhmm(c.end_time)}</span>
+            </div>
+            <div class="min-w-0 border-l border-rule py-3.5 pr-4 pl-3">
+              <a href="/presensi/{c.id}" class="group block">
+                <p class="flex items-center justify-between gap-2 font-bold">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="size-2.5 shrink-0 rounded-[2px]" style="background: {subjectTone(c.subject)}"></span>
+                    <span class="truncate group-hover:underline group-hover:underline-offset-4">{c.subject}</span>
+                  </span>
+                  {#if isCurrent}
+                    <span class="shrink-0 rounded-[var(--radius-chip)] bg-action-soft px-2 py-0.5 text-[11px] font-semibold text-action">
+                      Sekarang
+                    </span>
+                  {/if}
+                </p>
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+                  {#if a}
+                    <span class="inline-flex items-center gap-1.5 rounded-[var(--radius-chip)] px-2 py-0.5 text-[12px] font-semibold {STATUS_TONE[a.status]}">
+                      <StatusMark status={a.status} size={10} />{STATUS_LABEL[a.status]}
+                    </span>
+                    <span>{c.room}{a.check_in_time ? ` · ${clock(new Date(a.check_in_time))}` : ""}</span>
+                  {:else}
+                    <span>{c.room} · {WINDOW_LABEL[c.window]}</span>
+                    {#if c.needs_location && (c.window === "upcoming" || c.window === "open")}
+                      <span class="inline-flex items-center gap-1 text-xs"><Icon name="map-pin" size={13} />GPS</span>
+                    {/if}
+                  {/if}
+                </p>
+              </a>
+              {#if a?.status === "absent" && !isCurrent}
+                <a href="/izin" class="mt-1.5 inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline">
+                  Ajukan izin untuk hari ini
+                </a>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ol>
+
+      {#if classes.some((c) => !c.attendance)}
+        <a
+          href="/izin"
+          class="flex h-12 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-rule bg-raised px-4 text-sm font-semibold shadow-[var(--shadow-card)] transition-colors hover:bg-sunken"
+        >
+          <span class="flex items-center gap-2">
+            <Icon name="plus" size={18} class="shrink-0 text-ink-3" />
+            <span>Tidak bisa sekolah hari ini? Ajukan izin atau sakit</span>
+          </span>
+          <Icon name="next" size={18} class="shrink-0 text-ink-3" />
+        </a>
+      {/if}
+    </section>
   {/if}
 </main>
 

@@ -25,7 +25,7 @@ log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync"] }
-reqwest = { version = "0.13", default-features = false, features = ["json", "multipart"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand = "0.8"
 base64 = "0.22"
@@ -35,6 +35,11 @@ uuid = { version = "1", features = ["v4"] }
 # OS keyring on desktop only; Android never links it (its backend is an in-memory mock).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+
+# Bundle Mozilla root CAs on Android so reqwest's rustls client does not rely on
+# rustls-platform-verifier's Android JNI initialization.
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = "1"
 
 # Marks the hidden identity file with FILE_ATTRIBUTE_HIDDEN on Windows.
 [target.'cfg(windows)'.dependencies]

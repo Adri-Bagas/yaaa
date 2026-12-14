@@ -42,6 +42,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # uploaded proof files
 apps/backend/storage
 
+# comms runtime db and uploaded files
+apps/comms/data/
+apps/comms/storage/uploads/
+
 # impeccable decision server state
 .impeccable/questions
 .impeccable/hook.cache.json
