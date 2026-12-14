@@ -10,7 +10,7 @@
   ];
 </script>
 
-<nav aria-label="Menu utama" class="fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-raised pb-[env(safe-area-inset-bottom)]">
+<nav aria-label="Menu utama" class="fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-raised pb-[var(--safe-bottom)]">
   <div class="mx-auto flex max-w-[430px]">
     {#each items as item (item.href)}
       {@const active = page.url.pathname.startsWith(item.href)}

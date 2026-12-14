@@ -17,7 +17,7 @@
   }: { title: string; sub?: string; nav?: NavItem[]; back?: boolean; wide?: boolean; children?: Snippet; aside?: Snippet } = $props();
 </script>
 
-<header class="bg-band text-band-ink {back ? 'px-2 pt-[max(env(safe-area-inset-top),12px)] pb-4 lg:px-8' : 'px-5 pt-[max(env(safe-area-inset-top),20px)] pb-5 lg:px-8'}">
+<header class="bg-band text-band-ink {back ? 'px-2 pt-[calc(var(--safe-top)+12px)] pb-4 lg:px-8' : 'px-5 pt-[calc(var(--safe-top)+20px)] pb-5 lg:px-8'}">
   <div class="mx-auto w-full {back ? 'max-w-[430px]' : 'max-w-[390px]'} {wide ? 'lg:max-w-[1280px]' : ''}">
     {#if nav.length}
       <nav aria-label="Menu utama" class="-mt-2 mb-3 hidden items-center justify-between gap-6 border-b border-white/15 pb-2 lg:flex">

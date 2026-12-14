@@ -2,7 +2,8 @@
 /// <reference no-default-lib="true"/>
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
-// Caches the app shell so HadirKu opens offline and installs as a PWA. API data is never cached:
+// Local preview only: caches the app shell so the development preview opens offline. The desktop
+// and mobile builds ship their files with Tauri instead. API data is never cached:
 // check-in and statuses must come from the server clock, so the API always goes to the network.
 import { build, files, version } from "$service-worker";
 

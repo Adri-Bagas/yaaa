@@ -1,0 +1,18 @@
+[tools]
+rust = { version = "latest", targets = [
+  "aarch64-linux-android",
+  "armv7-linux-androideabi",
+  "i686-linux-android",
+  "x86_64-linux-android",
+] }
+
+[env]
+JAVA_HOME = "{{env.HOME}}/.jdks/temurin-21.0.13.1"
+ANDROID_HOME = "{{env.HOME}}/Android/Sdk"
+NDK_HOME = "{{env.HOME}}/Android/Sdk/ndk/30.0.16248370"
+_.path = [
+  "{{env.HOME}}/.jdks/temurin-21.0.13.1/bin",
+  "{{env.HOME}}/Android/Sdk/platform-tools",
+  "{{env.HOME}}/Android/Sdk/cmdline-tools/latest/bin",
+  "{{env.HOME}}/Android/Sdk/emulator",
+]

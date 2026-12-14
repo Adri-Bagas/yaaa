@@ -24,7 +24,7 @@
     } catch (e) {
       if (e instanceof DeviceLoginError) {
         error = e.message;
-      } else if (e instanceof ApiError && e.message === "invalid_credentials") {
+      } else if (e instanceof ApiError && e.codes.includes("invalid_credentials")) {
         error = "Email atau kata sandi salah. Periksa lagi, atau minta wali kelas mengatur ulang kata sandimu";
       } else if (e instanceof ApiError && e.status === 409) {
         error = "Akun ini terdaftar di perangkat lain. Masuk dari perangkat itu atau minta TU mereset perangkatmu.";

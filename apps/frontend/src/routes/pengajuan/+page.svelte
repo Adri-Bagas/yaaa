@@ -1,20 +1,45 @@
 <script lang="ts">
   import { api } from "$lib/api";
+  import ConfirmDialog from "$lib/admin/ConfirmDialog.svelte";
   import { handleError, requireLogin } from "$lib/auth";
   import PageHeader from "$lib/PageHeader.svelte";
   import { REQUEST_KIND, REQUEST_STATUS, dateRange, type ReviewRequest } from "$lib/teacher";
-  import { alert, empty } from "$lib/ui/form";
+  import { alert, empty, textButton } from "$lib/ui/form";
 
   // A student's own excused/sick requests and what the teacher decided
   let list = $state<ReviewRequest[] | null>(null);
   let error = $state("");
+  let pending = $state<ReviewRequest | null>(null);
+  let busy = $state(false);
+  let note = $state("");
 
-  $effect(() => {
-    if (!requireLogin()) return;
+  const load = () =>
     api<ReviewRequest[]>("/attendance-requests")
       .then((l) => (list = l))
       .catch((e) => handleError(e, (m) => (error = m)));
+
+  $effect(() => {
+    if (!requireLogin()) return;
+    load();
   });
+
+  async function cancel() {
+    const request = pending;
+    if (!request) return;
+    busy = true;
+    error = "";
+    note = "";
+    try {
+      await api(`/attendance-requests/${request.id}/cancel`, { method: "POST" });
+      list = (list ?? []).map((r) => (r.id === request.id ? { ...r, status: "cancelled" } : r));
+      note = "Pengajuan dibatalkan";
+    } catch (e) {
+      handleError(e, (m) => (error = m));
+    } finally {
+      busy = false;
+      pending = null;
+    }
+  }
 
   const tone: Record<ReviewRequest["status"], string> = {
     on_review: "border border-dashed border-ink-3 text-ink-2",
@@ -41,6 +66,7 @@
     </div>
   {:else}
     <a href="/izin" class="mx-5 mt-4 flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Ajukan izin atau sakit</a>
+    {#if note}<p role="status" class="mx-5 mt-3 rounded-[var(--radius-control)] bg-present-soft p-3 text-sm font-semibold text-present-ink">{note}</p>{/if}
     <ul class="mt-4 border-t border-rule">
       {#each list as r (r.id)}
         <li class="grid grid-cols-[68px_1fr] border-b border-rule">
@@ -58,9 +84,23 @@
               <p class="mt-2 text-sm"><span class="font-semibold">Alasan ditolak:</span> {r.reject_reason}</p>
             {/if}
             {#if r.closed_by}<p class="mt-1 text-[13px] text-ink-3">Diproses oleh {r.closed_by}</p>{/if}
+            {#if r.status === "on_review"}
+              <button type="button" disabled={busy} onclick={() => (pending = r)} class="{textButton} mt-1 -ml-3">Batalkan pengajuan</button>
+            {/if}
           </div>
         </li>
       {/each}
     </ul>
   {/if}
 </main>
+
+<ConfirmDialog
+  open={pending !== null}
+  title="Batalkan pengajuan?"
+  message={pending ? `Pengajuan ${REQUEST_KIND[pending.kind]} ${dateRange(pending.start_date, pending.end_date)} akan ditarik. Kamu bisa mengajukan lagi setelahnya.` : ""}
+  confirmLabel="Batalkan pengajuan"
+  cancelLabel="Kembali"
+  variant="destructive"
+  {busy}
+  onconfirm={cancel}
+/>

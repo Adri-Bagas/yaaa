@@ -5,7 +5,7 @@ import { session, type Role } from "./api";
 export function homeFor(roles: Role[] | undefined) {
   if (!roles?.length || roles.includes("student")) return "/beranda";
   if (roles.includes("teacher") || roles.includes("homeroom")) return "/guru";
-  if (roles.includes("admin")) return "/admin";
+  if (roles.includes("admin") || roles.includes("staff")) return "/admin";
   return "/beranda";
 }
 

@@ -5,6 +5,7 @@ use crate::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use reqwest::Method;
+use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, State};
 
@@ -55,22 +56,22 @@ pub async fn login_and_enroll(
 /// `GET /users/me`. Without the password the backend cannot mint a new JWT,
 /// so an expired token sends the user back to the login screen.
 #[tauri::command]
-pub async fn restore_session(app: AppHandle, state: State<'_, SharedAuthState>) -> bool {
+pub async fn restore_session(app: AppHandle, state: State<'_, SharedAuthState>) -> Result<bool, String> {
     let Some(token) = auth::load_token(&app) else {
-        return false;
+        return Ok(false);
     };
 
     match client::validate_token(&token).await {
         Ok(true) => {
             state.lock().await.access_token = Some(token);
-            true
+            Ok(true)
         }
         Ok(false) => {
             state.lock().await.access_token = None;
             let _ = auth::clear_token(&app);
-            false
+            Ok(false)
         }
-        Err(_) => false,
+        Err(_) => Ok(false),
     }
 }
 
@@ -105,7 +106,7 @@ pub async fn api_call(
 ///
 /// The WebView calls this with camelCase keys:
 /// `{ kind, startDate, endDate?, reason, fileName?, fileType?, fileBase64? }`.
-/// The file is base64 because a browser `File` has no filesystem path.
+/// The file is base64 because a WebView `File` has no filesystem path.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn submit_attendance_request(
@@ -146,4 +147,41 @@ pub async fn submit_attendance_request(
         file_bytes.as_deref(),
     )
     .await
+}
+
+/// The reply for a binary download. `file_base64` is null when the backend
+/// answered with JSON (an error), so the WebView can show the message.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadReply {
+    pub status: u16,
+    pub content_type: Option<String>,
+    pub file_base64: Option<String>,
+    pub body: Value,
+}
+
+/// Downloads proof files and CSV exports as bytes. A text reply would corrupt
+/// a PDF or a photo, so the bytes cross the bridge base64-encoded.
+#[tauri::command]
+pub async fn download_file(app: AppHandle, path: String) -> Result<DownloadReply, String> {
+    let response = client::download_file(&app, &path).await?;
+
+    if !(200..300).contains(&response.status) {
+        let body = serde_json::from_slice(&response.bytes).unwrap_or_else(|_| {
+            json!({ "errors": [String::from_utf8_lossy(&response.bytes).to_string()] })
+        });
+        return Ok(DownloadReply {
+            status: response.status,
+            content_type: response.content_type,
+            file_base64: None,
+            body,
+        });
+    }
+
+    Ok(DownloadReply {
+        status: response.status,
+        content_type: response.content_type,
+        file_base64: Some(B64.encode(&response.bytes)),
+        body: Value::Null,
+    })
 }

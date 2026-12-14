@@ -3,6 +3,7 @@ use base64::{
     engine::general_purpose::{STANDARD as B64, URL_SAFE_NO_PAD},
 };
 use ed25519_dalek::{Signer, SigningKey};
+#[cfg(not(target_os = "android"))]
 use keyring::Entry;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -15,16 +16,26 @@ use std::{
 use tauri::{AppHandle, Manager};
 use uuid::Uuid;
 
+#[cfg(not(target_os = "android"))]
 const KEYRING_SERVICE: &str = "id.app.yaaa";
+#[cfg(not(target_os = "android"))]
 const KEYRING_USER: &str = "device_identity";
+
+/// Hidden by name on Unix, Android, macOS and iOS; on Windows the file also
+/// gets `FILE_ATTRIBUTE_HIDDEN`. A hidden file is still just obfuscation, so the
+/// 0600 mode and the app sandbox are what actually protect it.
+const IDENTITY_FILE: &str = ".device_key.json";
+/// Name used before the file became hidden; migrated on first read.
+const LEGACY_IDENTITY_FILE: &str = "device_key.json";
 
 /// Version tag for the signed student-write payload.
 pub const REQUEST_VERSION: &str = "yaaa-request-v1";
 pub const ACTION_CHECK_IN: &str = "attendance.check_in";
 pub const ACTION_REQUEST_CREATE: &str = "attendance_request.create";
 
-/// Stored in the OS keyring, with a 0600 JSON file as a headless-Linux
-/// fallback. The private key never leaves Rust.
+/// Stored in the OS keyring where one exists, with a 0600 JSON file as the
+/// fallback (headless Linux) and as the only store on Android, whose keyring
+/// backend is an in-memory mock. The private key never leaves Rust.
 #[derive(Serialize, Deserialize, Clone, Default)]
 struct StoredIdentity {
     device_id: String,
@@ -58,15 +69,17 @@ pub struct SignedRequest {
 fn fallback_file_path(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join("device_key.json"))
+    Ok(dir.join(IDENTITY_FILE))
 }
 
+#[cfg(not(target_os = "android"))]
 fn read_keyring() -> Option<StoredIdentity> {
     let entry = Entry::new(KEYRING_SERVICE, KEYRING_USER).ok()?;
     let raw = entry.get_password().ok()?;
     serde_json::from_str(&raw).ok()
 }
 
+#[cfg(not(target_os = "android"))]
 fn write_keyring(identity: &StoredIdentity) -> Result<(), String> {
     let entry = Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| e.to_string())?;
     let json = serde_json::to_string(identity).map_err(|e| e.to_string())?;
@@ -75,8 +88,40 @@ fn write_keyring(identity: &StoredIdentity) -> Result<(), String> {
 
 fn read_fallback_file(app: &AppHandle) -> Option<StoredIdentity> {
     let path = fallback_file_path(app).ok()?;
-    let raw = fs::read_to_string(path).ok()?;
+    let raw = match fs::read_to_string(&path) {
+        Ok(raw) => raw,
+        Err(_) => {
+            // Older builds used a visible name; move it under the hidden name once.
+            let legacy = path.with_file_name(LEGACY_IDENTITY_FILE);
+            let raw = fs::read_to_string(&legacy).ok()?;
+            let _ = fs::rename(&legacy, &path);
+            hide_file(&path);
+            raw
+        }
+    };
     serde_json::from_str(&raw).ok()
+}
+
+#[cfg(windows)]
+fn hide_file(path: &std::path::Path) {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_HIDDEN, GetFileAttributesW, INVALID_FILE_ATTRIBUTES, SetFileAttributesW,
+    };
+
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: `wide` is a valid NUL-terminated UTF-16 path that outlives both calls.
+    unsafe {
+        let attributes = GetFileAttributesW(wide.as_ptr());
+        if attributes != INVALID_FILE_ATTRIBUTES {
+            let _ = SetFileAttributesW(wide.as_ptr(), attributes | FILE_ATTRIBUTE_HIDDEN);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn hide_file(_path: &std::path::Path) {
+    // A leading dot hides the file in listings on Unix, Android, macOS and iOS.
 }
 
 fn write_fallback_file(app: &AppHandle, identity: &StoredIdentity) -> Result<(), String> {
@@ -89,27 +134,46 @@ fn write_fallback_file(app: &AppHandle, identity: &StoredIdentity) -> Result<(),
         use std::os::unix::fs::PermissionsExt;
         let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
     }
+    hide_file(&path);
+
+    // Drop the pre-dotfile copy once the hidden file has been written.
+    let legacy = path.with_file_name(LEGACY_IDENTITY_FILE);
+    if legacy.exists() {
+        let _ = fs::remove_file(&legacy);
+    }
 
     Ok(())
 }
 
 fn read_identity(app: &AppHandle) -> Option<StoredIdentity> {
-    if let Some(identity) = read_keyring() {
-        return Some(identity);
+    // Android has no keyring backend; `keyring` silently uses an in-memory
+    // mock there, so the file is the only store that survives a restart.
+    #[cfg(not(target_os = "android"))]
+    {
+        if let Some(identity) = read_keyring() {
+            return Some(identity);
+        }
     }
 
     let identity = read_fallback_file(app)?;
-    // Promote the fallback into the keyring when one becomes available.
-    let _ = write_keyring(&identity);
+    #[cfg(not(target_os = "android"))]
+    {
+        // Promote the fallback into the keyring when one becomes available.
+        let _ = write_keyring(&identity);
+    }
     Some(identity)
 }
 
 fn write_identity(app: &AppHandle, identity: &StoredIdentity) -> Result<(), String> {
-    match write_keyring(identity) {
-        Ok(()) => Ok(()),
-        // Secret Service is missing or locked: fall back to the 0600 file.
-        Err(_) => write_fallback_file(app, identity),
+    #[cfg(not(target_os = "android"))]
+    {
+        if write_keyring(identity).is_ok() {
+            return Ok(());
+        }
     }
+
+    // Secret Service is missing or locked, or this is Android: use the 0600 file.
+    write_fallback_file(app, identity)
 }
 
 fn load_or_create_identity(app: &AppHandle) -> Result<(StoredIdentity, SigningKey), String> {

@@ -40,7 +40,8 @@ async fn send_once(
     content_type: Option<&str>,
     headers: &[(&str, String)],
 ) -> Result<(u16, Value), String> {
-    let mut request = http().request(method.clone(), format!("{}{}", api_base(), path));
+    let url = format!("{}{}", api_base(), path);
+    let mut request = http().request(method.clone(), &url);
 
     if let Some(token) = bearer.filter(|token| !token.trim().is_empty()) {
         request = request.bearer_auth(token);
@@ -55,9 +56,15 @@ async fn send_once(
         request = request.body(bytes.to_vec());
     }
 
-    let response = request.send().await.map_err(|e| e.to_string())?;
+    let response = request.send().await.map_err(|e| {
+        log::error!("[api] {} {} request failed: {:?}", method, url, e);
+        e.to_string()
+    })?;
     let status = response.status().as_u16();
-    let text = response.text().await.map_err(|e| e.to_string())?;
+    let text = response.text().await.map_err(|e| {
+        log::error!("[api] {} {} response read failed: {:?}", method, url, e);
+        e.to_string()
+    })?;
     let raw = serde_json::from_str(&text).unwrap_or(Value::String(text));
 
     Ok((status, raw))
@@ -69,8 +76,9 @@ async fn send_multipart(
     form: Form,
     headers: &[(&str, String)],
 ) -> Result<(u16, Value), String> {
+    let url = format!("{}{}", api_base(), path);
     let mut request = http()
-        .request(Method::POST, format!("{}{}", api_base(), path))
+        .request(Method::POST, &url)
         .multipart(form);
 
     if let Some(token) = bearer.filter(|token| !token.trim().is_empty()) {
@@ -80,9 +88,15 @@ async fn send_multipart(
         request = request.header(*name, value);
     }
 
-    let response = request.send().await.map_err(|e| e.to_string())?;
+    let response = request.send().await.map_err(|e| {
+        log::error!("[api] POST {} multipart failed: {:?}", url, e);
+        e.to_string()
+    })?;
     let status = response.status().as_u16();
-    let text = response.text().await.map_err(|e| e.to_string())?;
+    let text = response.text().await.map_err(|e| {
+        log::error!("[api] POST {} multipart response read failed: {:?}", url, e);
+        e.to_string()
+    })?;
     let raw = serde_json::from_str(&text).unwrap_or(Value::String(text));
 
     Ok((status, raw))
@@ -247,6 +261,22 @@ pub async fn refresh_session(app: &AppHandle) -> Result<String, String> {
 pub async fn validate_token(token: &str) -> Result<bool, String> {
     let (status, _) = send_once(&Method::GET, "/users/me", Some(token), None, None, &[]).await?;
     Ok((200..300).contains(&status))
+}
+
+/// Checks `GET /health` on startup and logs whether the backend is reachable.
+pub async fn check_health() {
+    let url = format!("{}/health", api_base());
+    match send_once(&Method::GET, "/health", None, None, None, &[]).await {
+        Ok((status, _)) if (200..300).contains(&status) => {
+            log::info!("[health] backend reachable at {} (status {})", url, status);
+        }
+        Ok((status, raw)) => {
+            log::warn!("[health] backend returned status {} at {}: {}", status, url, raw);
+        }
+        Err(err) => {
+            log::error!("[health] backend unreachable at {}: {}", url, err);
+        }
+    }
 }
 
 /// Adds the signature headers for the check-in endpoint.
@@ -462,6 +492,61 @@ pub async fn submit_attendance_request(
         };
 
         return Ok(ApiResponse { status, data, raw });
+    }
+}
+
+/// A downloaded file. Bytes stay bytes: proof files are PDFs and photos, so
+/// decoding the response as text would corrupt them.
+pub struct FileResponse {
+    pub status: u16,
+    pub content_type: Option<String>,
+    pub bytes: Vec<u8>,
+}
+
+/// Fetches a file endpoint as raw bytes. Non-2xx responses still return their
+/// body so the WebView can show the JSON error the backend sent.
+pub async fn download_file(app: &AppHandle, path: &str) -> Result<FileResponse, String> {
+    let mut bearer = current_token(app).await;
+    let mut refreshed = false;
+
+    loop {
+        let url = format!("{}{}", api_base(), path);
+        let mut request = http().request(Method::GET, &url);
+        if let Some(token) = bearer.as_deref().filter(|token| !token.trim().is_empty()) {
+            request = request.bearer_auth(token);
+        }
+
+        let response = request.send().await.map_err(|e| {
+            log::error!("[api] GET {} download failed: {:?}", url, e);
+            e.to_string()
+        })?;
+        let status = response.status().as_u16();
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_string);
+        let bytes = response.bytes().await.map_err(|e| {
+            log::error!("[api] GET {} download body read failed: {:?}", url, e);
+            e.to_string()
+        })?;
+
+        if status == 401 && !refreshed {
+            let raw: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+            if is_unauthorized(&raw) {
+                if let Ok(new_token) = refresh_session(app).await {
+                    bearer = Some(new_token);
+                    refreshed = true;
+                    continue;
+                }
+            }
+        }
+
+        return Ok(FileResponse {
+            status,
+            content_type,
+            bytes: bytes.to_vec(),
+        });
     }
 }
 

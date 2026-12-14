@@ -69,7 +69,7 @@ async function authenticate(email: string, password: string) {
 
 export async function loginDevice(email: string, password: string) {
   if (!globalThis.crypto?.subtle || !navigator.locks || !globalThis.indexedDB) {
-    throw new DeviceLoginError("Buka HadirKu lewat HTTPS di browser versi terbaru.");
+    throw new DeviceLoginError("Masuk lewat aplikasi HadirKu untuk desktop atau mobile.");
   }
 
   const account = email.trim().toLowerCase();
@@ -77,10 +77,10 @@ export async function loginDevice(email: string, password: string) {
     return await navigator.locks.request(`hadirku-login:${account}`, () => authenticate(account, password));
   } catch (error) {
     if (error instanceof DOMException && error.name === "NotSupportedError") {
-      throw new DeviceLoginError("Browser ini belum mendukung verifikasi perangkat. Perbarui browser lalu coba lagi.");
+      throw new DeviceLoginError("Perangkat ini belum mendukung verifikasi perangkat. Perbarui aplikasi lalu coba lagi.");
     }
     if (error instanceof DOMException) {
-      throw new DeviceLoginError("Penyimpanan perangkat gagal. Izinkan penyimpanan situs lalu coba lagi.");
+      throw new DeviceLoginError("Penyimpanan perangkat gagal. Izinkan penyimpanan aplikasi lalu coba lagi.");
     }
     throw error;
   }

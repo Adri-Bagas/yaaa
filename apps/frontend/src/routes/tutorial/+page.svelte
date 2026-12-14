@@ -25,7 +25,7 @@
 
 <PageHeader title="Cara kerja HadirKu" sub="Langkah {step + 1} dari {steps.length}" />
 
-<main class="mx-auto flex min-h-[calc(100dvh-88px)] max-w-[430px] flex-col px-5 pt-8 pb-[max(env(safe-area-inset-bottom),32px)]">
+<main class="mx-auto flex min-h-[calc(100dvh-88px)] max-w-[430px] flex-col px-5 pt-8 pb-[calc(var(--safe-bottom)+32px)]">
   <figure class="rounded-[var(--radius-card)] border border-rule bg-raised p-5" aria-hidden="true">
     {#if step === 0}
       <p class="font-bold">Matematika · 07.00–07.40</p>

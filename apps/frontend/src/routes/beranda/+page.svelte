@@ -70,7 +70,7 @@
 
 <svelte:head><title>Hari ini · HadirKu</title></svelte:head>
 
-<header class="bg-band px-5 pt-[max(env(safe-area-inset-top),20px)] pb-5 text-band-ink">
+<header class="bg-band px-5 pt-[calc(var(--safe-top)+20px)] pb-5 text-band-ink">
   <div class="mx-auto max-w-[390px]">
     <div class="flex items-baseline justify-between gap-3">
       <h1 class="text-[22px] font-bold">{longDate(now)}</h1>

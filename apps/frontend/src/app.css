@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Self-hosted so the Tauri app works offline. Lexend was designed for reading proficiency, which suits primary pupils and busy teachers alike. */
 @font-face {
   font-family: "Lexend";
@@ -26,6 +31,7 @@
   --color-action: #1f4d3f;
   --color-action-ink: #ffffff;
   --color-action-hover: #163a2f;
+  --color-action-soft: #e2f0e6;
   --color-now: #c8222a;
 
   --color-present: #1f8a4c;
@@ -41,8 +47,12 @@
   --color-absent-ink: #a3201a;
   --color-absent-soft: #f9e3e0;
 
+  --radius-tag: 2px;
+  --radius-chip: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
+  --shadow-card: 0 1px 2px 0 rgb(23 32 28 / 0.04);
+  --shadow-modal: 0 12px 32px -4px rgb(23 32 28 / 0.16);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -63,7 +73,11 @@
   --color-action: #8dcbad;
   --color-action-ink: #0f1a15;
   --color-action-hover: #a6d8bf;
+  --color-action-soft: #183526;
   --color-now: #ff6b6b;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.24);
+  --shadow-modal: 0 12px 32px -4px rgb(0 0 0 / 0.45);
 
   --color-present-ink: #8fd3a8;
   --color-present-soft: #183526;
@@ -123,6 +137,16 @@
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
     }
+  }
+
+  /* Prevent underlying page scroll when modal <dialog> is open */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
 

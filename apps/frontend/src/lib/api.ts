@@ -1,4 +1,6 @@
-import { isTauri, session, type Session } from "./session.svelte";
+import { isTauri } from "./runtime";
+import { session, type Session } from "./session.svelte";
+import { errorCodes, errorMessage, statusMessage } from "./errors";
 import { HttpTransport, TauriTransport, type Reply, type Transport } from "./transport";
 
 export type Role = "student" | "teacher" | "homeroom" | "admin" | "staff";
@@ -44,8 +46,13 @@ export type ClassSummary = {
 export type ClassDetail = ClassSummary & { recent: Attendance[] };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+    public codes: string[] = [],
+  ) {
     super(message);
+    this.name = "ApiError";
   }
 }
 
@@ -58,17 +65,16 @@ export class ApiClient {
     private session: Session,
   ) {}
 
-  #fail({ status, body }: Reply): never {
-    if (status === 401) this.session.clear();
-    if (status === 0) throw new ApiError(0, "Tidak bisa terhubung ke server. Periksa koneksimu lalu coba lagi");
-    const errors = (body as { errors?: unknown; error?: unknown } | null)?.errors ?? (body as { error?: unknown } | null)?.error;
-    const error = Array.isArray(errors) ? errors.join(", ") : errors;
-    throw new ApiError(status, typeof error === "string" ? error : "Terjadi kesalahan");
+  #fail({ status, body }: Reply, path = ""): never {
+    // A wrong current password also answers 401; it must not sign the user out
+    if (status === 401 && !path.endsWith("/password")) this.session.clear();
+    if (status === 0) throw new ApiError(0, errorMessage({ error: "network_error" }), ["network_error"]);
+    throw new ApiError(status, errorMessage(body, statusMessage(status)), errorCodes(body));
   }
 
   async request<T>(path: string, init: RequestInit = {}, token = this.session.token): Promise<T> {
     const reply = await this.transport.send(path, init, token);
-    if (!ok(reply.status)) this.#fail(reply);
+    if (!ok(reply.status)) this.#fail(reply, path);
     return reply.body as T;
   }
 

@@ -6,7 +6,7 @@
   let { title, sub, children }: { title: string; sub?: string; children?: Snippet } = $props();
 </script>
 
-<header class="bg-band px-2 pt-[max(env(safe-area-inset-top),12px)] pb-4 text-band-ink">
+<header class="bg-band px-2 pt-[calc(var(--safe-top)+12px)] pb-4 text-band-ink">
   <div class="mx-auto flex max-w-[430px] items-center gap-1">
     <button
       type="button"

@@ -1,4 +1,5 @@
 import type { Attendance } from "./api";
+import type { AttendanceTally } from "./admin";
 
 // Types and helpers for the teacher, homeroom and admin screens
 
@@ -79,6 +80,30 @@ export type Recap = {
 };
 
 export type HomeroomGroup = { id: number; name: string; grade_level: number; academic_year: string | null; students: number };
+
+// GET /teacher/attendance-recap: the same breakdown as the admin school recap,
+// scoped to the classes this teacher teaches and the classes they are wali of.
+export type TeacherRecap = {
+  academic_year: { id: number; year: string };
+  threshold: number;
+  overall: AttendanceTally;
+  students: { total: number; under_threshold: number };
+  classes: {
+    id: number;
+    name: string;
+    grade_level: number;
+    students: number;
+    homeroom: boolean;
+    attendance: AttendanceTally;
+    under_threshold_students: number;
+  }[];
+  subjects: { id: number; name: string | null; attendance: AttendanceTally }[];
+  filters: { study_group_id: number | null; subject_id: number | null };
+  options: {
+    classes: { id: number; name: string; homeroom: boolean }[];
+    subjects: { id: number; name: string | null }[];
+  };
+};
 
 export type DayGrid = {
   date: string;

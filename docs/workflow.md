@@ -8,12 +8,12 @@ You need [Bun](https://bun.sh), and for the backend Ruby 3.4 with Bundler, plus 
 bun install                      # root scripts (concurrently)
 bun install --cwd apps/frontend
 bun run db:up                    # PostgreSQL from docker-compose.yaml (podman-compose)
-bun run dev                      # db + API + web app
+bun run dev                      # db + API + local preview
 bun run dev:desktop              # API + Tauri desktop
 bun run dev:android              # API + Tauri Android
 ```
 
-The `dev*` scripts also start `apps/backend` (`bundle exec puma -C config/puma.rb`). Until that exists, run the web app alone:
+The `dev*` scripts also start `apps/backend` (`bundle exec puma -C config/puma.rb`). Until that exists, run the frontend preview alone:
 
 ```sh
 bun --cwd apps/frontend dev      # http://localhost:1420
@@ -69,7 +69,7 @@ Also:
 
 ## CI and releases
 
-**Frontend** (`.github/workflows/frontend.yml`). On pull requests and pushes that touch `apps/frontend/**`, it runs `bun run check` and `bun test`. It then builds `apps/frontend/Dockerfile`, a static build served by nginx with SPA fallback.
+**Frontend** (`.github/workflows/frontend.yml`). On pull requests and pushes that touch `apps/frontend/**`, it runs `bun run check` and `bun test`. It then builds `apps/frontend/Dockerfile`, a local preview image served by nginx with SPA fallback. The shipped app is the Tauri desktop/mobile build.
 
 - **Where it goes.** The image is pushed to GHCR as `ghcr.io/<owner>/yaaa-frontend` from `main` and from `v*` tags. Pull requests build it without pushing.
 - **API URL.** The URL is baked in at build time. Set the repository variable `VITE_API_URL` (Settings, then Secrets and variables, then Actions, then Variables); the default is `http://localhost:3000/api`.

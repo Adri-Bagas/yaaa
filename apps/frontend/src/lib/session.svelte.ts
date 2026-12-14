@@ -1,6 +1,7 @@
 import type { User } from "./api";
+import { isTauri } from "./runtime";
 
-export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export { isTauri };
 
 function read(key: string): string | null {
   try {
@@ -19,7 +20,7 @@ function write(key: string, value: string | null) {
   }
 }
 
-// The signed-in user. In the browser the JWT lives here too; inside Tauri the JWT stays in Rust, so token is null
+// The signed-in user. In the local preview the JWT lives here too; in desktop and mobile builds the JWT stays in Rust, so token is null
 export class Session {
   #token = $state<string | null>(read("token"));
   #user = $state<User | null>(JSON.parse(read("user") ?? "null"));

@@ -13,7 +13,7 @@
 <svelte:head><title>HadirKu</title></svelte:head>
 
 <main class="mx-auto flex min-h-dvh max-w-[430px] flex-col">
-  <section class="bg-band px-5 pt-[max(env(safe-area-inset-top),24px)] pb-8 text-band-ink">
+  <section class="bg-band px-5 pt-[calc(var(--safe-top)+24px)] pb-8 text-band-ink">
     <p class="text-lg font-bold">HadirKu</p>
     <h1 class="mt-8 text-[30px] leading-tight font-bold">Absen tiap jam pelajaran, tanpa kertas</h1>
     <p class="mt-3 text-[15px] text-band-ink-2">Jadwalmu tampil seperti di dinding kelas. Saat absen dibuka, cukup geser sekali</p>
@@ -36,7 +36,7 @@
     <figcaption class="border-t border-rule px-4 py-2 text-[13px] text-ink-3">Contoh. Garis merah menandai jam sekarang</figcaption>
   </figure>
 
-  <div class="mt-auto flex flex-col gap-2 px-5 pt-8 pb-[max(env(safe-area-inset-bottom),32px)]">
+  <div class="mt-auto flex flex-col gap-2 px-5 pt-8 pb-[calc(var(--safe-bottom)+32px)]">
     <a href="/login" class="flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-action font-semibold text-action-ink transition-colors hover:bg-action-hover">Masuk dengan akun sekolah</a>
     <a href="/tutorial" class="flex h-12 items-center justify-center rounded-[var(--radius-control)] font-semibold text-action transition-colors hover:bg-sunken">Lihat cara kerjanya</a>
   </div>

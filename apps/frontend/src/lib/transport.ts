@@ -4,7 +4,7 @@ import { loginDevice } from "./device-login";
 // What came back from the server: the status and the parsed body (or a file for downloads)
 export type Reply = { status: number; body: unknown; file?: Blob };
 
-// How requests reach the backend. The browser uses fetch; the Tauri app goes through Rust, which holds the device key and JWT
+// How requests reach the backend. Desktop and mobile builds go through Rust, which holds the device key and JWT; the local preview uses fetch
 export abstract class Transport {
   abstract send(path: string, init: RequestInit, token: string | null): Promise<Reply>;
   abstract download(path: string, token: string | null): Promise<Reply>;
@@ -49,6 +49,12 @@ export class HttpTransport extends Transport {
 }
 
 type RustReply = { status: number; data: unknown; raw: unknown };
+type RustDownloadReply = {
+  status: number;
+  contentType: string | null;
+  fileBase64: string | null;
+  body: unknown;
+};
 
 async function base64(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -73,6 +79,7 @@ export class TauriTransport extends Transport {
       return { status: reply.status, body: reply.raw === "" ? {} : reply.raw };
     } catch (error) {
       // Rust returns Err only when the request never got an answer
+      console.error(`[tauri:${command}] failed:`, error);
       return { status: 0, body: { error: String(error) } };
     }
   }
@@ -88,16 +95,26 @@ export class TauriTransport extends Transport {
   }
 
   async download(path: string): Promise<Reply> {
-    const reply = await this.send(path, {});
-    if (reply.status < 200 || reply.status >= 300) return reply;
-    // ponytail: Rust reads responses as text, so CSV works but binary proof files arrive damaged; needs a bytes command in Rust
-    const text = typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body);
-    return { ...reply, file: new Blob([text]) };
+    await this.#ready();
+    try {
+      const reply = await invoke<RustDownloadReply>("download_file", { path });
+      if (reply.status < 200 || reply.status >= 300) return { status: reply.status, body: reply.body };
+      // Rust hands the file over base64-encoded so a PDF or photo survives the bridge
+      const bytes = Uint8Array.from(atob(reply.fileBase64 ?? ""), (c) => c.charCodeAt(0));
+      return {
+        status: reply.status,
+        body: null,
+        file: new Blob([bytes], { type: reply.contentType ?? "application/octet-stream" }),
+      };
+    } catch (error) {
+      console.error("[tauri:download_file] failed:", error);
+      return { status: 0, body: { error: String(error) } };
+    }
   }
 
   // Multipart is signed in Rust, so the only multipart endpoint has its own command
   async #submitRequest(path: string, form: FormData): Promise<Reply> {
-    if (path !== "/attendance-requests") return { status: 0, body: { error: `unsupported_upload:${path}` } };
+    if (path !== "/attendance-requests") return { status: 0, body: { error: "unsupported_upload" } };
     const file = form.get("file");
     const hasFile = file instanceof File;
     return this.#invoke("submit_attendance_request", {

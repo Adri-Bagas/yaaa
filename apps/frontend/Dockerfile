@@ -1,5 +1,6 @@
-# Web build of the HadirKu app, served as a static SPA by nginx.
-# The API URL is baked in at build time: --build-arg VITE_API_URL=https://api.example.sch.id/api
+# Local preview image of the HadirKu frontend, served as a static SPA by nginx.
+# The shipped app is the Tauri desktop/mobile build. The API URL is baked in at build time:
+# --build-arg VITE_API_URL=https://api.example.sch.id/api
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
