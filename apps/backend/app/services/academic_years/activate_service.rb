@@ -16,6 +16,8 @@ module AcademicYears
         academic_year.update(is_active: true)
       end
 
+      Helpers::CommsEventEmitter.emit('academic_year.activated', { academic_year_id: academic_year.id })
+
       success(AcademicYearSerializer.render_as_hash(academic_year), status: 200)
     end
   end

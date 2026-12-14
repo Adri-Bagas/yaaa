@@ -45,6 +45,7 @@ apps/backend/storage
 # comms runtime db and uploaded files
 apps/comms/data/
 apps/comms/storage/uploads/
+apps/comms/docs/
 
 # impeccable decision server state
 .impeccable/questions

@@ -2,12 +2,17 @@ package server
 
 import (
 	"bufio"
+	"comms/auth"
 	"comms/config"
 	"comms/hub"
 	"comms/protocol"
+	"comms/storage"
+	"comms/storage/sqlcgen"
 	"context"
 	"encoding/json"
 	"net"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -168,5 +173,88 @@ func TestInternalSyncServerAuthAndDispatch(t *testing.T) {
 	}
 	if receivedEvent != "attendance.corrected" {
 		t.Fatalf("expected event attendance.corrected, got %q", receivedEvent)
+	}
+}
+
+func TestTCPAuthWithRealHS256JWTAndSQLiteScope(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	db, err := storage.Open(filepath.Join(t.TempDir(), "tcp_auth.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	teachID := int64(5)
+	if err := db.WithTx(ctx, func(q *sqlcgen.Queries) error {
+		if err := q.UpsertAcademicYear(ctx, sqlcgen.UpsertAcademicYearParams{
+			ID: 1, YearLabel: "2026/2027", IsActive: 1, SyncedAt: now,
+		}); err != nil {
+			return err
+		}
+		if err := q.UpsertUser(ctx, sqlcgen.UpsertUserParams{
+			UserID: 5, Name: "Bu Sari", RolesJson: `["teacher"]`, TeacherID: &teachID, IsActive: 1, SyncedAt: now,
+		}); err != nil {
+			return err
+		}
+		if err := q.UpsertUser(ctx, sqlcgen.UpsertUserParams{
+			UserID: 99, Name: "Nonaktif", RolesJson: `["student"]`, IsActive: 0, SyncedAt: now,
+		}); err != nil {
+			return err
+		}
+		return q.UpsertStudyGroup(ctx, sqlcgen.UpsertStudyGroupParams{
+			ID: 7, AcademicYearID: 1, Name: "7A", GradeLevel: 7, HomeroomTeacherID: &teachID, IsDeleted: 0, SyncedAt: now,
+		})
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	secret := "ruby-shared-jwt-secret"
+	cfg := config.Config{
+		TCPAddr:   "127.0.0.1:0",
+		JWTSecret: secret,
+	}
+	h := hub.New()
+	tcpSrv, err := StartTCP(ctx, cfg, h, TCPServerOptions{DB: db})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tcpSrv.Shutdown() }()
+
+	conn, err := net.DialTimeout("tcp", tcpSrv.Addr().String(), 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+
+	// 1. Inactive user JWT is rejected with OpAuthErr
+	inactiveTok := auth.SignHS256(auth.Claims{Sub: 99, Dev: 1, Exp: time.Now().Add(time.Hour).Unix()}, secret)
+	badAuth, _ := protocol.NewJSONFrame(protocol.OpAuthHello, protocol.FlagNone, 1, AuthHelloRequest{
+		Token: inactiveTok, ClientType: "desktop",
+	})
+	_ = protocol.WriteFrame(conn, badAuth)
+	badResp, err := protocol.ReadFrame(conn)
+	if err != nil || badResp.Opcode != protocol.OpAuthErr {
+		t.Fatalf("expected OpAuthErr for inactive user, got err=%v frame=%+v", err, badResp)
+	}
+
+	// 2. Active teacher/wali JWT gets derived homeroom role from SQLite
+	tok := auth.SignHS256(auth.Claims{Sub: 5, Dev: 2, Exp: time.Now().Add(time.Hour).Unix()}, secret)
+	authReq, _ := protocol.NewJSONFrame(protocol.OpAuthHello, protocol.FlagNone, 2, AuthHelloRequest{
+		Token: tok, ClientType: "desktop",
+	})
+	_ = protocol.WriteFrame(conn, authReq)
+	resp, err := protocol.ReadFrame(conn)
+	if err != nil || resp.Opcode != protocol.OpAuthOK {
+		t.Fatalf("expected OpAuthOK, got err=%v frame=%+v", err, resp)
+	}
+	okBody, err := protocol.DecodeJSON[AuthOKResponse](resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if okBody.UserID != 5 || okBody.Name != "Bu Sari" || !slices.Contains(okBody.Roles, "homeroom") {
+		t.Fatalf("unexpected AuthOKResponse: %+v", okBody)
 	}
 }

@@ -32,6 +32,7 @@ module StudyGroups
         grade_level: attrs[:grade_level],
         homeroom_teacher_id: attrs[:homeroom_teacher_id]
       )
+      Helpers::CommsEventEmitter.emit('directory.changed', { kind: 'study_group', id: group.id })
       success(StudyGroupSerializer.render_as_hash(group), status: 200)
     rescue Sequel::UniqueConstraintViolation
       failure('study_group_name_taken', status: 409)

@@ -31,6 +31,17 @@ module Attendances
         result = reject(scope, request, reason)
       end
 
+      if result.success?
+        req = result.data[:request]
+        Helpers::CommsEventEmitter.emit('request.closed', {
+          request_id: req.id,
+          outcome: 'rejected',
+          closed_by_user_id: scope.user.id,
+          closed_by_name: scope.user.name,
+          reason: reason
+        })
+      end
+
       result
     end
 

@@ -23,6 +23,7 @@ module Enrollments
         deleted_at: nil
       )
 
+      Helpers::CommsEventEmitter.emit('directory.changed', { kind: 'enrollment', id: enrollment.id })
       success(enrollment_payload(enrollment), status: 200)
     end
 
