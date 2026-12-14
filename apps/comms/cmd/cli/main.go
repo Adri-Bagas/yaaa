@@ -4,12 +4,14 @@ import (
 	"bufio"
 	"comms/protocol"
 	"comms/server"
+	"crypto/sha256"
 	"encoding/hex"
 	"flag"
 	"fmt"
 	"log"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -56,7 +58,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("decode AUTH_OK failed: %v", err)
 	}
-	fmt.Printf("Connected! user_id=%d roles=%v sid=%s server_time=%s\n", authOK.UserID, authOK.Roles, authOK.SID, authOK.ServerTime)
+	fmt.Printf("Connected! user_id=%d name=%q roles=%v sid=%s server_time=%s\n", authOK.UserID, authOK.Name, authOK.Roles, authOK.SID, authOK.ServerTime)
 
 	var udpConn net.Conn
 	if strings.TrimSpace(*udpAddr) != "" {
@@ -70,7 +72,7 @@ func main() {
 	}
 
 	// Background TCP reader for asynchronous server events/responses
-	respCh := make(chan protocol.Frame, 16)
+	respCh := make(chan protocol.Frame, 32)
 	go func() {
 		for {
 			f, readErr := readAndLog(conn, *hexDump)
@@ -86,7 +88,7 @@ func main() {
 		}
 	}()
 
-	fmt.Println("Commands: ping | heartbeat | typing <channel_id> | logout")
+	fmt.Println("Commands: ping | heartbeat | typing <cid> | channels | history <cid> | send <cid> <msg> | notifs | upload <scope> <scope_id> <path> | logout")
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
 		fmt.Print("> ")
@@ -178,6 +180,41 @@ func main() {
 			}
 			fmt.Println("Sent UDP_TYPING.")
 
+		case "channels":
+			sendAndPrint(conn, respCh, &reqCounter, protocol.OpChannelListReq, map[string]any{}, *hexDump)
+
+		case "history":
+			if len(parts) < 2 {
+				fmt.Println("Usage: history <channel_id>")
+				continue
+			}
+			cid, _ := strconv.ParseInt(parts[1], 10, 64)
+			sendAndPrint(conn, respCh, &reqCounter, protocol.OpChannelHistoryReq, map[string]any{"channel_id": cid, "limit": 20}, *hexDump)
+
+		case "send":
+			if len(parts) < 3 {
+				fmt.Println("Usage: send <channel_id> <message...>")
+				continue
+			}
+			cid, _ := strconv.ParseInt(parts[1], 10, 64)
+			body := strings.Join(parts[2:], " ")
+			sendAndPrint(conn, respCh, &reqCounter, protocol.OpChannelMsgSend, map[string]any{"channel_id": cid, "body": body}, *hexDump)
+
+		case "notifs":
+			sendAndPrint(conn, respCh, &reqCounter, protocol.OpNotifListReq, map[string]any{"limit": 20}, *hexDump)
+
+		case "upload":
+			if len(parts) < 4 {
+				fmt.Println("Usage: upload <leave_request|lesson_inquiry|channel> <scope_id> <file_path>")
+				continue
+			}
+			scopeKind := parts[1]
+			scopeID, _ := strconv.ParseInt(parts[2], 10, 64)
+			filePath := parts[3]
+			if err := runChunkedUpload(conn, respCh, &reqCounter, scopeKind, scopeID, filePath, *hexDump); err != nil {
+				fmt.Printf("Upload error: %v\n", err)
+			}
+
 		case "logout", "quit", "exit":
 			f, _ := protocol.NewJSONFrame(protocol.OpLogout, protocol.FlagNone, reqCounter.Add(1), map[string]bool{})
 			_ = writeAndLog(conn, f, *hexDump)
@@ -186,9 +223,116 @@ func main() {
 			return
 
 		default:
-			fmt.Println("Unknown command. Try: ping | heartbeat | typing <channel_id> | logout")
+			fmt.Println("Unknown command.")
 		}
 	}
+}
+
+func sendAndPrint(conn net.Conn, respCh <-chan protocol.Frame, reqCounter *atomic.Uint32, op uint16, payload any, dump bool) {
+	f, err := protocol.NewJSONFrame(op, protocol.FlagNone, reqCounter.Add(1), payload)
+	if err != nil {
+		fmt.Printf("encode error: %v\n", err)
+		return
+	}
+	if err := writeAndLog(conn, f, dump); err != nil {
+		fmt.Printf("write error: %v\n", err)
+		return
+	}
+	reply, ok := <-respCh
+	if !ok {
+		return
+	}
+	fmt.Printf("[RESP 0x%04X] %s\n", reply.Opcode, string(reply.Payload))
+}
+
+func runChunkedUpload(conn net.Conn, respCh <-chan protocol.Frame, reqCounter *atomic.Uint32, scopeKind string, scopeID int64, filePath string, dump bool) error {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(data)
+	sumHex := hex.EncodeToString(sum[:])
+
+	mime := "image/png"
+	switch strings.ToLower(filepath.Ext(filePath)) {
+	case ".jpg", ".jpeg":
+		mime = "image/jpeg"
+	case ".pdf":
+		mime = "application/pdf"
+	}
+
+	initFrame, _ := protocol.NewJSONFrame(protocol.OpFileUploadInit, protocol.FlagNone, reqCounter.Add(1), map[string]any{
+		"scope_kind": scopeKind,
+		"scope_id":   scopeID,
+		"filename":   filepath.Base(filePath),
+		"mime_type":  mime,
+		"byte_size":  len(data),
+		"sha256":     sumHex,
+	})
+	if err := writeAndLog(conn, initFrame, dump); err != nil {
+		return err
+	}
+	initResp := <-respCh
+	if initResp.Opcode == protocol.OpError {
+		return fmt.Errorf("%s", string(initResp.Payload))
+	}
+	initData, err := protocol.DecodeJSON[struct {
+		UploadID  string `json:"upload_id"`
+		ChunkSize int    `json:"chunk_size"`
+	}](initResp)
+	if err != nil {
+		return err
+	}
+
+	uidBytes, _ := hex.DecodeString(initData.UploadID)
+	var uid [16]byte
+	copy(uid[:], uidBytes)
+
+	chunkSize := initData.ChunkSize
+	if chunkSize <= 0 || chunkSize > protocol.MaxChunkData {
+		chunkSize = protocol.MaxChunkData
+	}
+
+	var idx uint32
+	for off := 0; off < len(data); off += chunkSize {
+		end := off + chunkSize
+		if end > len(data) {
+			end = len(data)
+		}
+		payload, err := protocol.EncodeChunk(protocol.ChunkPayload{
+			UploadID:   uid,
+			ChunkIndex: idx,
+			Data:       data[off:end],
+		})
+		if err != nil {
+			return err
+		}
+		chunkFrame := protocol.Frame{
+			Version:   protocol.ProtocolVersion,
+			Opcode:    protocol.OpFileUploadChunk,
+			Flags:     protocol.FlagBinary,
+			RequestID: reqCounter.Add(1),
+			Payload:   payload,
+		}
+		if err := writeAndLog(conn, chunkFrame, dump); err != nil {
+			return err
+		}
+		ack := <-respCh
+		if ack.Opcode == protocol.OpError {
+			return fmt.Errorf("%s", string(ack.Payload))
+		}
+		idx++
+	}
+
+	doneFrame, _ := protocol.NewJSONFrame(protocol.OpFileUploadDone, protocol.FlagNone, reqCounter.Add(1), map[string]string{
+		"upload_id": initData.UploadID,
+	})
+	if err := writeAndLog(conn, doneFrame, dump); err != nil {
+		return err
+	}
+	doneResp := <-respCh
+	fmt.Printf("[UPLOAD DONE 0x%04X] %s\n", doneResp.Opcode, string(doneResp.Payload))
+	return nil
 }
 
 func writeAndLog(conn net.Conn, f protocol.Frame, dump bool) error {
