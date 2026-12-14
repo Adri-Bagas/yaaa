@@ -2,6 +2,8 @@
   import { api, getMe, type Attendance, type ClassSummary, type Me, type TodayClass } from "$lib/api";
   import { STATUS_LABEL, STATUS_TONE, WINDOW_LABEL, summary } from "$lib/attendance";
   import { handleError, requireLogin } from "$lib/auth";
+  import { comms, todayWIB } from "$lib/comms.svelte";
+  import InquiryModal from "$lib/comms/InquiryModal.svelte";
   import { checkInBody } from "$lib/location";
   import BottomNav from "$lib/BottomNav.svelte";
   import { clock, hhmm, longDate, minutesNow, minutesOf, subjectTone } from "$lib/time";
@@ -17,7 +19,21 @@
   let error = $state("");
   let checkInError = $state("");
   let now = $state(new Date());
+  let inquiryTarget = $state<TodayClass | null>(null);
+  let inquiryOpen = $state(false);
   const stats = $derived(summary(history));
+  const todayStr = $derived(todayWIB(now));
+
+  function existingInquiry(scheduleId: number) {
+    return comms.threads.find(
+      (t) => t.kind === "lesson_inquiry" && t.ref_schedule_id === scheduleId && t.lesson_date === todayStr,
+    );
+  }
+
+  function canDispute(c: TodayClass): boolean {
+    const a = c.attendance;
+    return c.window === "closed" || c.window === "over" || a?.status === "absent" || a?.status === "late";
+  }
 
   // Jam ke-N follows the order of today's lessons
   const period = (c: TodayClass) => (classes ?? []).findIndex((x) => x.id === c.id) + 1;
@@ -100,6 +116,20 @@
 <main class="mx-auto flex max-w-[430px] flex-col gap-5 px-5 pt-5 pb-28">
   {#if error}
     <p role="alert" class="rounded-[var(--radius-control)] bg-absent-soft p-3 text-sm font-semibold text-absent-ink">{error}</p>
+  {/if}
+
+  {#if comms.todayBanners.length > 0}
+    <section aria-label="Info hari ini" class="space-y-2">
+      {#each comms.todayBanners as banner (banner.id)}
+        <a
+          href="/pesan?tab=ruang&channel={banner.channel_id}"
+          class="block rounded-[var(--radius-card)] border border-rule border-l-4 border-l-band bg-raised p-3.5 shadow-[var(--shadow-card)] transition-colors hover:bg-sunken"
+        >
+          <p class="text-[11px] font-bold tracking-wide text-action uppercase">Info Hari Ini</p>
+          <p class="mt-0.5 line-clamp-2 text-sm font-semibold text-ink">{banner.body}</p>
+        </a>
+      {/each}
+    </section>
   {/if}
 
   <!-- 1. Highlight Absensi -->
@@ -377,6 +407,28 @@
                   Ajukan izin untuk hari ini
                 </a>
               {/if}
+              {#if comms.available && canDispute(c)}
+                {@const existing = existingInquiry(c.id)}
+                {#if existing}
+                  <a
+                    href="/pesan?tab=diskusi&thread={existing.id}"
+                    class="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-action hover:underline"
+                  >
+                    Lihat sanggah kehadiran
+                  </a>
+                {:else}
+                  <button
+                    type="button"
+                    onclick={() => {
+                      inquiryTarget = c;
+                      inquiryOpen = true;
+                    }}
+                    class="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-ink-2 hover:text-action hover:underline"
+                  >
+                    Sanggah kehadiran
+                  </button>
+                {/if}
+              {/if}
             </div>
           </li>
         {/each}
@@ -399,3 +451,12 @@
 </main>
 
 <BottomNav />
+
+{#if inquiryTarget}
+  <InquiryModal
+    bind:open={inquiryOpen}
+    scheduleId={inquiryTarget.id}
+    subject={inquiryTarget.subject}
+    lessonDate={todayStr}
+  />
+{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
+  import { comms } from "$lib/comms.svelte";
   import type { NavItem } from "$lib/teacher/nav";
   import Icon from "./Icon.svelte";
 
@@ -29,9 +30,14 @@
               <a
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                class="relative flex h-11 items-center px-4 text-[13px] font-semibold transition-colors {active ? 'text-band-ink' : 'text-band-ink-2 hover:text-band-ink'}"
+                class="relative flex h-11 items-center gap-1.5 px-4 text-[13px] font-semibold transition-colors {active ? 'text-band-ink' : 'text-band-ink-2 hover:text-band-ink'}"
               >
                 {item.label}
+                {#if item.href === "/pesan" && comms.unreadCount > 0}
+                  <span class="rounded-full bg-absent px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums">
+                    {comms.unreadCount > 99 ? "99+" : comms.unreadCount}
+                  </span>
+                {/if}
                 {#if active}<span class="absolute inset-x-4 bottom-0 h-[3px] rounded-t-sm bg-band-ink"></span>{/if}
               </a>
             </li>

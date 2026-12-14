@@ -2,6 +2,8 @@
   import { api } from "$lib/api";
   import ConfirmDialog from "$lib/admin/ConfirmDialog.svelte";
   import { handleError, requireLogin } from "$lib/auth";
+  import { comms } from "$lib/comms.svelte";
+  import ThreadPanel from "$lib/comms/ThreadPanel.svelte";
   import PageHeader from "$lib/PageHeader.svelte";
   import { REQUEST_KIND, REQUEST_STATUS, dateRange, type ReviewRequest } from "$lib/teacher";
   import { alert, empty, textButton } from "$lib/ui/form";
@@ -12,6 +14,11 @@
   let pending = $state<ReviewRequest | null>(null);
   let busy = $state(false);
   let note = $state("");
+  let expandedThreadReqId = $state<number | null>(null);
+
+  function threadForRequest(requestId: number) {
+    return comms.threads.find((t) => t.kind === "leave_request" && t.ref_request_id === requestId);
+  }
 
   const load = () =>
     api<ReviewRequest[]>("/attendance-requests")
@@ -84,8 +91,31 @@
               <p class="mt-2 text-sm"><span class="font-semibold">Alasan ditolak:</span> {r.reject_reason}</p>
             {/if}
             {#if r.closed_by}<p class="mt-1 text-[13px] text-ink-3">Diproses oleh {r.closed_by}</p>{/if}
-            {#if r.status === "on_review"}
-              <button type="button" disabled={busy} onclick={() => (pending = r)} class="{textButton} mt-1 -ml-3">Batalkan pengajuan</button>
+            <div class="mt-1 flex flex-wrap items-center gap-3">
+              {#if r.status === "on_review"}
+                <button type="button" disabled={busy} onclick={() => (pending = r)} class="{textButton} -ml-3">Batalkan pengajuan</button>
+              {/if}
+              {#if comms.available}
+                {@const th = threadForRequest(r.id)}
+                {#if th}
+                  <button
+                    type="button"
+                    aria-expanded={expandedThreadReqId === r.id}
+                    onclick={() => (expandedThreadReqId = expandedThreadReqId === r.id ? null : r.id)}
+                    class="inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline"
+                  >
+                    {expandedThreadReqId === r.id ? "Tutup diskusi" : "Diskusi pengajuan"}
+                  </button>
+                {/if}
+              {/if}
+            </div>
+            {#if expandedThreadReqId === r.id}
+              {@const th = threadForRequest(r.id)}
+              {#if th}
+                <div class="mt-3 rounded-[var(--radius-card)] border border-rule bg-ground p-3">
+                  <ThreadPanel threadId={th.id} compact />
+                </div>
+              {/if}
             {/if}
           </div>
         </li>

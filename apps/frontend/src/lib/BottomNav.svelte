@@ -1,10 +1,12 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { comms } from "$lib/comms.svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
   const items = [
     { href: "/beranda", label: "Hari ini", icon: "home" as const },
     { href: "/kelas", label: "Jadwal", icon: "calendar" as const },
+    { href: "/pesan", label: "Pesan", icon: "message" as const },
     { href: "/statistik", label: "Rekap", icon: "chart" as const },
     { href: "/profil", label: "Saya", icon: "user" as const },
   ];
@@ -22,7 +24,16 @@
           : 'text-ink-3 hover:text-ink'}"
       >
         {#if active}<span aria-hidden="true" class="absolute top-0 h-[3px] w-8 rounded-b-sm bg-action"></span>{/if}
-        <Icon name={item.icon} size={20} />
+        <span class="relative inline-flex">
+          <Icon name={item.icon} size={20} />
+          {#if item.href === "/pesan" && comms.unreadCount > 0}
+            <span
+              class="absolute -top-1.5 -right-2.5 flex min-w-4 items-center justify-center rounded-full bg-absent px-1 text-[10px] leading-4 font-bold text-white tabular-nums"
+            >
+              {comms.unreadCount > 99 ? "99+" : comms.unreadCount}
+            </span>
+          {/if}
+        </span>
         <span>{item.label}</span>
       </a>
     {/each}
