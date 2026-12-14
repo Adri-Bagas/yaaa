@@ -1,9 +1,25 @@
 <script lang="ts">
   import "../app.css";
+  import { comms } from "$lib/comms.svelte";
+  import { isTauri } from "$lib/runtime";
+  import { session } from "$lib/session.svelte";
   import { theme } from "$lib/theme.svelte";
   let { children } = $props();
 
   theme.apply();
+
+  $effect(() => {
+    if (!isTauri) return;
+    if (session.signedIn) {
+      void comms.init().then(() => {
+        if (!comms.status.connected && !comms.connecting) {
+          void comms.connect();
+        }
+      });
+    } else {
+      comms.reset();
+    }
+  });
 
   // Tauri ships its own files in the desktop and mobile builds, so they register no service worker.
   // This only covers the local preview used while developing.

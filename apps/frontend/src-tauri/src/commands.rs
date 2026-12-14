@@ -1,6 +1,7 @@
 use crate::{
     auth,
     client::{self, ApiResponse},
+    comms::SharedCommsState,
     state::{Credentials, SharedAuthState},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
@@ -76,7 +77,12 @@ pub async fn restore_session(app: AppHandle, state: State<'_, SharedAuthState>) 
 }
 
 #[tauri::command]
-pub async fn logout(app: AppHandle, state: State<'_, SharedAuthState>) -> Result<(), String> {
+pub async fn logout(
+    app: AppHandle,
+    state: State<'_, SharedAuthState>,
+    comms: State<'_, SharedCommsState>,
+) -> Result<(), String> {
+    comms.disconnect().await;
     {
         let mut guard = state.lock().await;
         guard.access_token = None;

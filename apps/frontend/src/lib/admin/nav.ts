@@ -7,7 +7,8 @@ export type AdminIconName =
   | "users"
   | "teacher"
   | "room"
-  | "shield";
+  | "shield"
+  | "message";
 
 export type AdminNavItem = {
   slug: string;
@@ -105,6 +106,18 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Ruang",
         icon: "room",
         description: "Ruang kelas, gedung & titik koordinat absen",
+      },
+    ],
+  },
+  {
+    heading: "Komunikasi",
+    items: [
+      {
+        slug: "pesan",
+        href: "/pesan",
+        label: "Pesan & Laporan",
+        icon: "message",
+        description: "Pengumuman sekolah, diskusi kehadiran & laporan keamanan",
       },
     ],
   },

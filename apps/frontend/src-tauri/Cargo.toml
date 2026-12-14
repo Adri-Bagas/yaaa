@@ -21,10 +21,11 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-log = "2"
+tauri-plugin-notification = "2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["sync", "net", "io-util", "time", "macros", "rt-multi-thread"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand = "0.8"

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, apiBlob } from "$lib/api";
   import { handleError } from "$lib/auth";
+  import { comms } from "$lib/comms.svelte";
+  import ThreadPanel from "$lib/comms/ThreadPanel.svelte";
   import { REQUEST_KIND, REQUEST_STATUS, fullDate, type ReviewRequest } from "$lib/teacher";
   import StatusChip from "$lib/ui/StatusChip.svelte";
   import { alert, destructive, field, primary, secondary } from "$lib/ui/form";
@@ -17,6 +19,9 @@
   let busy = $state(false);
   let actionError = $state("");
   let outcome = $state<ReviewRequest | null>(null);
+  const leaveThread = $derived(
+    req ? comms.threads.find((t) => t.kind === "leave_request" && t.ref_request_id === req?.id) ?? null : null,
+  );
 
   $effect(() => {
     void id;
@@ -151,6 +156,13 @@
         </div>
         <p class="text-[13px] text-ink-3">Menyetujui mencatat {REQUEST_KIND[req.kind].toLowerCase()} di semua jam pelajarannya pada tanggal itu, kecuali yang sudah hadir</p>
       {/if}
+    {/if}
+
+    {#if comms.available && leaveThread}
+      <section aria-labelledby="diskusi-{req.id}" class="border-t border-rule pt-4">
+        <h3 id="diskusi-{req.id}" class="mb-3 text-sm font-semibold text-ink-2">Diskusi & Klarifikasi</h3>
+        <ThreadPanel threadId={leaveThread.id} compact />
+      </section>
     {/if}
   </article>
 {/if}

@@ -1,5 +1,6 @@
 import { goto } from "$app/navigation";
 import { ApiError, client, session } from "./api";
+import { comms } from "./comms.svelte";
 
 // Sends the user to /login when there is no session; returns false in that case.
 export function requireLogin() {
@@ -16,5 +17,6 @@ export function handleError(e: unknown, setError: (message: string) => void) {
 
 export async function logout() {
   await client.logout();
+  comms.reset();
   goto("/login", { replaceState: true });
 }
