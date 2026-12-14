@@ -28,6 +28,18 @@ module Attendances
         result = review(scope, request)
       end
 
+      if result.success?
+        req = result.data[:request]
+        Helpers::CommsEventEmitter.emit('request.closed', {
+          request_id: req.id,
+          outcome: 'accepted',
+          closed_by_user_id: scope.user.id,
+          closed_by_name: scope.user.name,
+          written: result.data[:written],
+          kept: result.data[:kept]
+        })
+      end
+
       result
     end
 

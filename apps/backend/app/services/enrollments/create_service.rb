@@ -25,6 +25,7 @@ module Enrollments
         status: 'active'
       )
 
+      Helpers::CommsEventEmitter.emit('directory.changed', { kind: 'enrollment', id: enrollment.id })
       success(enrollment_payload(enrollment), status: 201)
     rescue Sequel::UniqueConstraintViolation
       failure(DUPLICATE_ERROR, status: 409)

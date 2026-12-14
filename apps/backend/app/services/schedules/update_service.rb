@@ -26,6 +26,7 @@ module Schedules
         record
       end
 
+      Helpers::CommsEventEmitter.emit('directory.changed', { kind: 'schedule', id: schedule.id })
       success(ScheduleSerializer.render_as_hash(schedule), status: 200)
     rescue WriteError => e
       failure(e.message, status: e.status)

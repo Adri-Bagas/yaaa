@@ -64,6 +64,7 @@ class AuthController < Controller
     authenticate!
 
     current_device.revoke!
+    Helpers::CommsEventEmitter.emit('device.reset', { user_id: current_user.id })
     json_response({ status: "revoked", device_uid: current_device.uid }, status: 200)
   end
 
@@ -79,6 +80,7 @@ class AuthController < Controller
     return halt_error(404, 'device_not_found') unless device
 
     device.revoke!
+    Helpers::CommsEventEmitter.emit('device.reset', { user_id: user.id })
     json_response(
       { status: 'revoked', user_id: user.id, device_uid: device.uid },
       status: 200

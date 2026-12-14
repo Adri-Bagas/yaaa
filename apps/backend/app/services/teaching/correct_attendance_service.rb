@@ -76,6 +76,23 @@ module Teaching
         end
       end
 
+      if result.success?
+        student_user_id = Student.where(id: student_id).get(:user_id)
+        corr = result.data[:correction]
+        if student_user_id
+          Helpers::CommsEventEmitter.emit('attendance.corrected', {
+            student_user_id: student_user_id,
+            schedule_id: schedule.id,
+            date: date.iso8601,
+            from_status: corr.from_status.to_s,
+            to_status: status,
+            reason: reason,
+            corrected_by_user_id: scope.user.id,
+            corrected_by_name: scope.user.name
+          })
+        end
+      end
+
       result
     end
 

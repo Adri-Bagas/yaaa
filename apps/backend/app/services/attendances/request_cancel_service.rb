@@ -24,6 +24,13 @@ module Attendances
         result = cancel(request, student)
       end
 
+      if result.success?
+        Helpers::CommsEventEmitter.emit('request.closed', {
+          request_id: result.data[:request].id,
+          outcome: 'cancelled'
+        })
+      end
+
       result
     end
 

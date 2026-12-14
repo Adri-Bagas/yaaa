@@ -5,11 +5,14 @@ import (
 	"comms/hub"
 	"comms/server"
 	"comms/storage"
+	"comms/syncer"
 	"context"
+	"encoding/json"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 func main() {
@@ -33,8 +36,12 @@ func main() {
 	defer stop()
 
 	h := hub.New()
+	sy := syncer.New(cfg, db, h)
 
-	tcpSrv, err := server.StartTCP(ctx, cfg, h)
+	tcpSrv, err := server.StartTCP(ctx, cfg, h, server.TCPServerOptions{
+		DB:              db,
+		OnCacheMissSync: sy.PullSnapshot,
+	})
 	if err != nil {
 		log.Fatalf("start tcp server: %v", err)
 	}
@@ -51,11 +58,15 @@ func main() {
 		udpStatus = udpSrv.Addr().String()
 	}
 
-	syncSrv, err := server.StartInternalSync(ctx, cfg.InternalAddr, cfg.InternalSyncSecret, nil)
+	syncSrv, err := server.StartInternalSync(ctx, cfg.InternalAddr, cfg.InternalSyncSecret, func(event string, payload json.RawMessage) error {
+		return sy.HandleEvent(ctx, event, payload)
+	})
 	if err != nil {
 		log.Fatalf("start internal sync server: %v", err)
 	}
 	defer func() { _ = syncSrv.Close() }()
+
+	sy.StartPeriodicPull(ctx, 60*time.Second)
 
 	log.Printf(
 		"HadirKu Comms (Go) ready | TCP=%s | UDP=%s | Internal=%s | DB=%s",

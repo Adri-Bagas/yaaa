@@ -63,6 +63,12 @@ class App < Roda
       r.on 'attendance-requests' do
         r.run AttendanceRequestRoutes
       end
+
+      r.on 'internal' do
+        r.on 'comms' do
+          r.run InternalCommsRoutes
+        end
+      end
     end
   end
 end

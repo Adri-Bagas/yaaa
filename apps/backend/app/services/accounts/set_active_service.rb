@@ -28,6 +28,7 @@ module Accounts
         end
       end
 
+      Helpers::CommsEventEmitter.emit('user.active_changed', { user_id: user.id, is_active: @is_active })
       success(AccountSerializer.render_as_hash(user), status: 200)
     end
 

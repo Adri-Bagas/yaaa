@@ -46,6 +46,22 @@ module Attendances
         status: kind
       )
 
+      active_year = AcademicYear.active.first
+      group_id = active_year && StudentEnrollment.active.where(student_id: student.id, academic_year_id: active_year.id).get(:study_group_id)
+      if active_year && group_id
+        Helpers::CommsEventEmitter.emit('request.created', {
+          request_id: request.id,
+          student_user_id: @user.id,
+          student_name: @user.name,
+          study_group_id: group_id,
+          academic_year_id: active_year.id,
+          kind: kind,
+          start_date: start_date.iso8601,
+          end_date: end_date.iso8601,
+          reason: reason
+        })
+      end
+
       success(request, status: 201)
     rescue RequestFileStore::InvalidFile => e
       failure(e.code, status: 422)

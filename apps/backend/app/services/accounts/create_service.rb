@@ -44,6 +44,7 @@ module Accounts
       return @failure_result if @failure_result
 
       loaded = User.eager(:roles).where(id: user.id).first || user
+      Helpers::CommsEventEmitter.emit('directory.changed', { kind: 'account', id: user.id })
       success(AccountSerializer.render_as_hash(loaded), status: 201)
     end
 
