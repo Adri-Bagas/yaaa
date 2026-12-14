@@ -4,6 +4,7 @@ import (
 	"comms/config"
 	"comms/hub"
 	"comms/server"
+	"comms/service"
 	"comms/storage"
 	"comms/syncer"
 	"context"
@@ -37,10 +38,16 @@ func main() {
 
 	h := hub.New()
 	sy := syncer.New(cfg, db, h)
+	svc := service.New(cfg, db, h)
 
 	tcpSrv, err := server.StartTCP(ctx, cfg, h, server.TCPServerOptions{
 		DB:              db,
 		OnCacheMissSync: sy.PullSnapshot,
+		OnAuthenticated: func(cctx context.Context, c *hub.Client) {
+			svc.SubscribeUserChannels(cctx, c.SessionID, c.UserID)
+		},
+		OnDisconnected: svc.CleanupSession,
+		Dispatch:       svc.Dispatch,
 	})
 	if err != nil {
 		log.Fatalf("start tcp server: %v", err)

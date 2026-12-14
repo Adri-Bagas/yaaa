@@ -6,9 +6,13 @@ import (
 	"comms/config"
 	"comms/hub"
 	"comms/protocol"
+	"comms/service"
 	"comms/storage"
 	"comms/storage/sqlcgen"
+	"comms/syncer"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net"
 	"path/filepath"
@@ -256,5 +260,157 @@ func TestTCPAuthWithRealHS256JWTAndSQLiteScope(t *testing.T) {
 	}
 	if okBody.UserID != 5 || okBody.Name != "Bu Sari" || !slices.Contains(okBody.Roles, "homeroom") {
 		t.Fatalf("unexpected AuthOKResponse: %+v", okBody)
+	}
+}
+
+func TestPhase3LiveTCPEndToEnd(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	tmp := t.TempDir()
+	db, err := storage.Open(filepath.Join(tmp, "e2e.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+
+	cfg := config.Config{
+		TCPAddr:   "127.0.0.1:0",
+		UploadDir: filepath.Join(tmp, "uploads"),
+	}
+	h := hub.New()
+	sy := syncer.New(cfg, db, h)
+	stuID := int64(41)
+	teachID := int64(5)
+	if err := sy.ApplySnapshot(ctx, syncer.Snapshot{
+		AcademicYears: []syncer.AcademicYearDTO{{ID: 1, YearLabel: "2026/2027", IsActive: true}},
+		Users: []syncer.UserDTO{
+			{UserID: 5, Name: "Bu Sari", Roles: []string{"teacher"}, TeacherID: &teachID, IsActive: true},
+			{UserID: 41, Name: "Siti", Roles: []string{"student"}, StudentID: &stuID, IsActive: true},
+		},
+		StudyGroups: []syncer.StudyGroupDTO{{ID: 7, AcademicYearID: 1, Name: "7A", GradeLevel: 7, HomeroomTeacherID: &teachID}},
+		Enrollments: []syncer.EnrollmentDTO{{ID: 1, StudentID: stuID, StudyGroupID: 7, AcademicYearID: 1, Status: "active"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := service.New(cfg, db, h)
+	tcpSrv, err := StartTCP(ctx, cfg, h, TCPServerOptions{
+		DB: db,
+		OnAuthenticated: func(cctx context.Context, c *hub.Client) {
+			svc.SubscribeUserChannels(cctx, c.SessionID, c.UserID)
+		},
+		OnDisconnected: svc.CleanupSession,
+		Dispatch:       svc.Dispatch,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tcpSrv.Shutdown() }()
+
+	dialAndAuth := func(tok string) net.Conn {
+		c, err := net.DialTimeout("tcp", tcpSrv.Addr().String(), 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, _ := protocol.NewJSONFrame(protocol.OpAuthHello, protocol.FlagNone, 1, AuthHelloRequest{
+			Token: tok, ClientType: "cli",
+		})
+		_ = protocol.WriteFrame(c, f)
+		r, err := protocol.ReadFrame(c)
+		if err != nil || r.Opcode != protocol.OpAuthOK {
+			t.Fatalf("auth failed: err=%v r=%+v", err, r)
+		}
+		return c
+	}
+
+	cTeach := dialAndAuth("dev:5:teacher")
+	defer func() { _ = cTeach.Close() }()
+	cStu := dialAndAuth("dev:41:student")
+	defer func() { _ = cStu.Close() }()
+
+	// Wait briefly for OnAuthenticated channel subscription
+	time.Sleep(30 * time.Millisecond)
+
+	// Student lists channels
+	listReq, _ := protocol.NewJSONFrame(protocol.OpChannelListReq, protocol.FlagNone, 2, map[string]any{})
+	_ = protocol.WriteFrame(cStu, listReq)
+	listResp, err := protocol.ReadFrame(cStu)
+	if err != nil || listResp.Opcode != protocol.OpChannelListRes {
+		t.Fatalf("expected OpChannelListRes, got err=%v f=%+v", err, listResp)
+	}
+	var chList struct {
+		Channels []sqlcgen.Channel `json:"channels"`
+	}
+	_ = json.Unmarshal(listResp.Payload, &chList)
+	var homID int64
+	for _, ch := range chList.Channels {
+		if ch.Kind == "homeroom" {
+			homID = ch.ID
+		}
+	}
+	if homID == 0 {
+		t.Fatal("homeroom channel missing")
+	}
+
+	// Teacher sends channel message -> Student receives OpChannelMsgEvent over live TCP socket
+	sendReq, _ := protocol.NewJSONFrame(protocol.OpChannelMsgSend, protocol.FlagNone, 3, map[string]any{
+		"channel_id": homID,
+		"body":       "Selamat pagi 7A!",
+	})
+	_ = protocol.WriteFrame(cTeach, sendReq)
+	_, _ = protocol.ReadFrame(cTeach) // teacher's own response/event
+
+	_ = cStu.SetReadDeadline(time.Now().Add(2 * time.Second))
+	stuEv, err := protocol.ReadFrame(cStu)
+	if err != nil || stuEv.Opcode != protocol.OpChannelMsgEvent {
+		t.Fatalf("expected live OpChannelMsgEvent on student socket, got err=%v f=%+v", err, stuEv)
+	}
+
+	// Student performs live 2-chunk PNG upload over TCP
+	pngBytes := make([]byte, 40*1024)
+	copy(pngBytes, []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A})
+	sum := sha256.Sum256(pngBytes)
+	initF, _ := protocol.NewJSONFrame(protocol.OpFileUploadInit, protocol.FlagNone, 4, map[string]any{
+		"scope_kind": "lesson_inquiry",
+		"scope_id":   0,
+		"filename":   "gps.png",
+		"mime_type":  "image/png",
+		"byte_size":  len(pngBytes),
+		"sha256":     hex.EncodeToString(sum[:]),
+	})
+	_ = protocol.WriteFrame(cStu, initF)
+	initResp, err := protocol.ReadFrame(cStu)
+	if err != nil || initResp.Opcode != protocol.OpFileUploadInit {
+		t.Fatalf("expected OpFileUploadInit resp, got err=%v f=%+v", err, initResp)
+	}
+	var initOut struct {
+		UploadID string `json:"upload_id"`
+	}
+	_ = json.Unmarshal(initResp.Payload, &initOut)
+	uidB, _ := hex.DecodeString(initOut.UploadID)
+	var uid [16]byte
+	copy(uid[:], uidB)
+
+	for idx, off := range []int{0, protocol.MaxChunkData} {
+		end := off + protocol.MaxChunkData
+		if end > len(pngBytes) {
+			end = len(pngBytes)
+		}
+		p, _ := protocol.EncodeChunk(protocol.ChunkPayload{UploadID: uid, ChunkIndex: uint32(idx), Data: pngBytes[off:end]})
+		_ = protocol.WriteFrame(cStu, protocol.Frame{
+			Version: protocol.ProtocolVersion, Opcode: protocol.OpFileUploadChunk, Flags: protocol.FlagBinary, RequestID: uint32(10 + idx), Payload: p,
+		})
+		ack, err := protocol.ReadFrame(cStu)
+		if err != nil || ack.Opcode != protocol.OpFileUploadChunk {
+			t.Fatalf("expected chunk ack, got err=%v f=%+v", err, ack)
+		}
+	}
+
+	doneF, _ := protocol.NewJSONFrame(protocol.OpFileUploadDone, protocol.FlagNone, 20, map[string]string{"upload_id": initOut.UploadID})
+	_ = protocol.WriteFrame(cStu, doneF)
+	doneResp, err := protocol.ReadFrame(cStu)
+	if err != nil || doneResp.Opcode != protocol.OpFileUploadDone {
+		t.Fatalf("expected OpFileUploadDone, got err=%v f=%+v", err, doneResp)
 	}
 }

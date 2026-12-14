@@ -20,10 +20,16 @@ import (
 	"time"
 )
 
-// TCPServerOptions supplies optional SQLite directory and cache-miss sync hooks.
+// DispatchFunc handles authenticated HKC1 opcodes (0x01xx - 0x05xx).
+type DispatchFunc func(ctx context.Context, c *hub.Client, f protocol.Frame, sendFrame func(protocol.Frame) error) (protocol.Frame, bool, error)
+
+// TCPServerOptions supplies optional SQLite directory, sync, and service dispatch hooks.
 type TCPServerOptions struct {
 	DB              *storage.DB
 	OnCacheMissSync func(context.Context) error
+	OnAuthenticated func(ctx context.Context, c *hub.Client)
+	OnDisconnected  func(sessionID string)
+	Dispatch        DispatchFunc
 }
 
 // TCPServer serves the HKC1 length-prefixed binary protocol over raw TCP.
@@ -143,6 +149,9 @@ func (s *TCPServer) handleConn(ctx context.Context, conn net.Conn) {
 		close(done)
 		if client != nil {
 			s.hub.Unregister(client.SessionID)
+			if s.opts.OnDisconnected != nil {
+				s.opts.OnDisconnected(client.SessionID)
+			}
 		}
 		writerWg.Wait()
 	}()
@@ -246,6 +255,9 @@ func (s *TCPServer) handleConn(ctx context.Context, conn net.Conn) {
 			}(client)
 
 			s.hub.Register(client)
+			if s.opts.OnAuthenticated != nil {
+				s.opts.OnAuthenticated(ctx, client)
+			}
 			okFrame, _ := protocol.NewJSONFrame(protocol.OpAuthOK, protocol.FlagResponse, frame.RequestID, AuthOKResponse{
 				SessionID:  sessionID,
 				UserID:     userID,
@@ -266,7 +278,27 @@ func (s *TCPServer) handleConn(ctx context.Context, conn net.Conn) {
 				queueDirect(protocol.NewErrorFrame(frame.RequestID, "unauthenticated", "send AUTH_HELLO first"))
 				continue
 			}
-			queueDirect(protocol.NewErrorFrame(frame.RequestID, "not_implemented_phase_1", fmt.Sprintf("opcode 0x%04X will be enabled in Phase 2/3", frame.Opcode)))
+			if s.opts.Dispatch == nil {
+				queueDirect(protocol.NewErrorFrame(frame.RequestID, "not_implemented_phase_1", fmt.Sprintf("opcode 0x%04X has no dispatcher", frame.Opcode)))
+				continue
+			}
+			reply, hasReply, dispErr := s.opts.Dispatch(ctx, client, frame, func(extra protocol.Frame) error {
+				queueDirect(extra)
+				return nil
+			})
+			if dispErr != nil {
+				type coded interface{ Error() string }
+				code, msg := "internal_error", dispErr.Error()
+				if idx := strings.Index(msg, ": "); idx > 0 {
+					code = msg[:idx]
+					msg = msg[idx+2:]
+				}
+				queueDirect(protocol.NewErrorFrame(frame.RequestID, code, msg))
+				continue
+			}
+			if hasReply {
+				queueDirect(reply)
+			}
 		}
 	}
 }
