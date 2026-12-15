@@ -240,6 +240,7 @@ func (s *TCPServer) handleConn(ctx context.Context, conn net.Conn) {
 			client = hub.NewClient(sessionID, userID, roles, clientType, udpSID, conn.RemoteAddr().String(), func() {
 				_ = conn.Close()
 			})
+			client.Name = userName
 			// Forward Hub Send channel into this connection's writer queue.
 			go func(c *hub.Client) {
 				for {

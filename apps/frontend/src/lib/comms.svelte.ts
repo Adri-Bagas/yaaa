@@ -349,6 +349,7 @@ class CommsStore {
       const msg = payload.message as ChannelMessage | undefined;
       const senderName = payload.sender_name as string | undefined;
       if (msg && msg.channel_id) {
+        this.#clearTyping("channel", msg.channel_id);
         if (senderName) this.senderNames = { ...this.senderNames, [msg.sender_user_id]: senderName };
         const existing = this.channelMessages[msg.channel_id] ?? [];
         if (!existing.some((m) => m.id === msg.id)) {
@@ -366,6 +367,7 @@ class CommsStore {
       const msg = payload.message as ThreadMessage | undefined;
       const senderName = payload.sender_name as string | undefined;
       if (msg && msg.thread_id) {
+        this.#clearTyping("thread", msg.thread_id);
         if (senderName) this.senderNames = { ...this.senderNames, [msg.sender_user_id]: senderName };
         const existing = this.threadMessages[msg.thread_id] ?? [];
         if (!existing.some((m) => m.id === msg.id)) {
@@ -452,32 +454,43 @@ class CommsStore {
     }
 
     if (opcode === OP.UDP_TYPING) {
-      const scope = String(payload.scope ?? "");
-      const scopeId = Number(payload.scope_id ?? 0);
+      const scope = String(
+        payload.scope ?? (payload.channel_id ? "channel" : payload.thread_id ? "thread" : ""),
+      );
+      const scopeId = Number(payload.scope_id ?? payload.channel_id ?? payload.thread_id ?? 0);
       const typing = Boolean(payload.typing);
       const userId = Number(payload.user_id ?? 0);
       if (!scope || !scopeId || userId === this.status.userId) return;
+
+      if (!typing) {
+        this.#clearTyping(scope, scopeId);
+        return;
+      }
+
       const key = `${scope}:${scopeId}`;
       const existingTimer = this.#typingTimers.get(key);
       if (existingTimer) clearTimeout(existingTimer);
-
-      if (!typing) {
-        const next = { ...this.typingByScope };
-        delete next[key];
-        this.typingByScope = next;
-        return;
-      }
 
       const name = String(payload.name ?? this.senderNames[userId] ?? `Pengguna #${userId}`);
       this.typingByScope = { ...this.typingByScope, [key]: { name, until: Date.now() + 4000 } };
       this.#typingTimers.set(
         key,
-        setTimeout(() => {
-          const next = { ...this.typingByScope };
-          delete next[key];
-          this.typingByScope = next;
-        }, 4000),
+        setTimeout(() => this.#clearTyping(scope, scopeId), 4000),
       );
+    }
+  }
+
+  #clearTyping(scope: string, scopeId: number) {
+    const key = `${scope}:${scopeId}`;
+    const timer = this.#typingTimers.get(key);
+    if (timer) {
+      clearTimeout(timer);
+      this.#typingTimers.delete(key);
+    }
+    if (key in this.typingByScope) {
+      const next = { ...this.typingByScope };
+      delete next[key];
+      this.typingByScope = next;
     }
   }
 

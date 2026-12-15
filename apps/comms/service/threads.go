@@ -697,3 +697,28 @@ func (s *Service) threadParticipantUserIDs(ctx context.Context, q *sqlcgen.Queri
 	}
 	return out, nil
 }
+
+// ThreadTypingRecipients returns active participant user IDs for a thread excluding senderUserID,
+// returning nil if senderUserID does not have write access to the thread.
+func (s *Service) ThreadTypingRecipients(ctx context.Context, threadID, senderUserID int64) []int64 {
+	if s.db == nil || threadID <= 0 || senderUserID <= 0 {
+		return nil
+	}
+	th, err := s.db.ReadQ.GetThreadByID(ctx, threadID)
+	if err != nil {
+		return nil
+	}
+	scope, err := s.loadActiveScope(ctx, senderUserID)
+	if err != nil {
+		return nil
+	}
+	_, canWrite, err := s.checkThreadAccess(ctx, s.db.ReadQ, scope, th)
+	if err != nil || !canWrite {
+		return nil
+	}
+	ids, err := s.threadParticipantUserIDs(ctx, s.db.ReadQ, th, senderUserID)
+	if err != nil {
+		return nil
+	}
+	return ids
+}

@@ -13,23 +13,35 @@ import (
 	"time"
 )
 
+// UDPServerOptions configures optional hooks for UDP datagram routing.
+type UDPServerOptions struct {
+	ResolveThreadRecipients func(ctx context.Context, threadID, senderUserID int64) []int64
+}
+
 // UDPServer handles optional unicast HKU1 datagrams (heartbeat & typing indicators).
 type UDPServer struct {
 	conn net.PacketConn
 	hub  *hub.Hub
+	opts UDPServerOptions
 	wg   sync.WaitGroup
 }
 
 // StartUDP binds an IPv4 UDP socket on addr and begins processing HKU1 datagrams.
-func StartUDP(ctx context.Context, addr string, h *hub.Hub) (*UDPServer, error) {
+func StartUDP(ctx context.Context, addr string, h *hub.Hub, opts ...UDPServerOptions) (*UDPServer, error) {
 	pc, err := net.ListenPacket("udp4", addr)
 	if err != nil {
 		return nil, fmt.Errorf("server: listen udp %s: %w", addr, err)
 	}
 
+	var opt UDPServerOptions
+	if len(opts) > 0 {
+		opt = opts[0]
+	}
+
 	s := &UDPServer{
 		conn: pc,
 		hub:  h,
+		opts: opt,
 	}
 	s.wg.Add(1)
 	go s.readLoop(ctx)
@@ -103,13 +115,39 @@ func (s *UDPServer) readLoop(ctx context.Context) {
 			client.SetUDPAddr(addr)
 
 			if tp.Scope == "channel" && tp.ScopeID > 0 {
-				ev, err := protocol.NewJSONFrame(protocol.OpUDPTyping, protocol.FlagNone, 0, map[string]any{
+				if !s.hub.IsInChannel(client.SessionID, tp.ScopeID) {
+					continue
+				}
+				payload := map[string]any{
+					"scope":      "channel",
+					"scope_id":   tp.ScopeID,
 					"channel_id": tp.ScopeID,
 					"user_id":    client.UserID,
 					"typing":     tp.Typing,
-				})
+				}
+				if client.Name != "" {
+					payload["name"] = client.Name
+				}
+				ev, err := protocol.NewJSONFrame(protocol.OpUDPTyping, protocol.FlagNone, 0, payload)
 				if err == nil {
 					s.hub.BroadcastChannel(tp.ScopeID, ev, client.SessionID)
+				}
+			} else if tp.Scope == "thread" && tp.ScopeID > 0 && s.opts.ResolveThreadRecipients != nil {
+				payload := map[string]any{
+					"scope":     "thread",
+					"scope_id":  tp.ScopeID,
+					"thread_id": tp.ScopeID,
+					"user_id":   client.UserID,
+					"typing":    tp.Typing,
+				}
+				if client.Name != "" {
+					payload["name"] = client.Name
+				}
+				ev, err := protocol.NewJSONFrame(protocol.OpUDPTyping, protocol.FlagNone, 0, payload)
+				if err == nil {
+					for _, uid := range s.opts.ResolveThreadRecipients(ctx, tp.ScopeID, client.UserID) {
+						s.hub.SendToUser(uid, ev)
+					}
 				}
 			}
 		}

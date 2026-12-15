@@ -57,7 +57,9 @@ func main() {
 	var udpSrv *server.UDPServer
 	udpStatus := "disabled (Pure-TCP mode)"
 	if cfg.UDPAddr != "" {
-		udpSrv, err = server.StartUDP(ctx, cfg.UDPAddr, h)
+		udpSrv, err = server.StartUDP(ctx, cfg.UDPAddr, h, server.UDPServerOptions{
+			ResolveThreadRecipients: svc.ThreadTypingRecipients,
+		})
 		if err != nil {
 			log.Fatalf("start udp server: %v", err)
 		}

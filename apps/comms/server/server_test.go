@@ -414,3 +414,91 @@ func TestPhase3LiveTCPEndToEnd(t *testing.T) {
 		t.Fatalf("expected OpFileUploadDone, got err=%v f=%+v", err, doneResp)
 	}
 }
+
+func TestUDPTypingBroadcastsScopeAndName(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	cfg := config.Config{TCPAddr: "127.0.0.1:0", UDPAddr: "127.0.0.1:0"}
+	h := hub.New()
+	tcpSrv, err := StartTCP(ctx, cfg, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tcpSrv.Shutdown() }()
+
+	udpSrv, err := StartUDP(ctx, cfg.UDPAddr, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = udpSrv.Close() }()
+
+	authClient := func(token string) (net.Conn, AuthOKResponse) {
+		conn, err := net.DialTimeout("tcp", tcpSrv.Addr().String(), 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, _ := protocol.NewJSONFrame(protocol.OpAuthHello, protocol.FlagNone, 1, AuthHelloRequest{
+			Token: token, ClientType: "desktop",
+		})
+		_ = protocol.WriteFrame(conn, req)
+		resp, err := protocol.ReadFrame(conn)
+		if err != nil || resp.Opcode != protocol.OpAuthOK {
+			t.Fatalf("auth failed: err=%v resp=%+v", err, resp)
+		}
+		ok, _ := protocol.DecodeJSON[AuthOKResponse](resp)
+		return conn, ok
+	}
+
+	c1, ok1 := authClient("dev:10:teacher")
+	defer func() { _ = c1.Close() }()
+	c2, ok2 := authClient("dev:41:student")
+	defer func() { _ = c2.Close() }()
+
+	h.JoinChannel(ok1.SessionID, 7)
+	h.JoinChannel(ok2.SessionID, 7)
+
+	udpConn, err := net.DialTimeout("udp4", udpSrv.Addr().String(), 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = udpConn.Close() }()
+
+	dg, _ := protocol.NewJSONDatagram(protocol.OpUDPTyping, protocol.FlagNone, protocol.UDPTypingPayload{
+		SID:     ok1.SID,
+		Scope:   "channel",
+		ScopeID: 7,
+		Typing:  true,
+		TS:      time.Now().Unix(),
+	})
+	raw, _ := protocol.EncodeDatagram(dg)
+	_, _ = udpConn.Write(raw)
+
+	_ = c2.SetReadDeadline(time.Now().Add(2 * time.Second))
+	ev, err := protocol.ReadFrame(c2)
+	if err != nil || ev.Opcode != protocol.OpUDPTyping {
+		t.Fatalf("expected OpUDPTyping event, got err=%v frame=%+v", err, ev)
+	}
+	body, _ := protocol.DecodeJSON[map[string]any](ev)
+	if body["scope"] != "channel" || int(body["scope_id"].(float64)) != 7 || body["typing"] != true || body["name"] == "" {
+		t.Fatalf("unexpected typing payload: %+v", body)
+	}
+
+	// Outsider (not joined to channel 7) cannot spoof typing indicator into channel 7.
+	cOut, okOut := authClient("dev:99:student")
+	defer func() { _ = cOut.Close() }()
+	dgOut, _ := protocol.NewJSONDatagram(protocol.OpUDPTyping, protocol.FlagNone, protocol.UDPTypingPayload{
+		SID:     okOut.SID,
+		Scope:   "channel",
+		ScopeID: 7,
+		Typing:  true,
+		TS:      time.Now().Unix(),
+	})
+	rawOut, _ := protocol.EncodeDatagram(dgOut)
+	_, _ = udpConn.Write(rawOut)
+
+	_ = c2.SetReadDeadline(time.Now().Add(120 * time.Millisecond))
+	if spoof, err := protocol.ReadFrame(c2); err == nil {
+		t.Fatalf("expected non-member UDP typing to be dropped, got frame=%+v", spoof)
+	}
+}

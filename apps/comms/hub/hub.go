@@ -12,6 +12,7 @@ import (
 type Client struct {
 	SessionID  string
 	UserID     int64
+	Name       string
 	Roles      []string
 	ClientType string
 	UDPSID     string
@@ -178,6 +179,15 @@ func (h *Hub) LeaveChannel(sessionID string, channelID int64) {
 			delete(h.channels, channelID)
 		}
 	}
+}
+
+// IsInChannel reports whether sessionID is subscribed to channelID.
+func (h *Hub) IsInChannel(sessionID string, channelID int64) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	members := h.channels[channelID]
+	return members != nil && members[sessionID] != nil
 }
 
 // LookupByUDPSID finds the active session matching a UDP session token.
