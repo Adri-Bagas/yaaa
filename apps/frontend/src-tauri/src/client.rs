@@ -8,9 +8,14 @@ use serde_json::{Value, json};
 use std::sync::OnceLock;
 use tauri::{AppHandle, Manager};
 
-/// Override with `YAAA_API_BASE` when pointing at a deployed backend.
+/// Override with `YAAA_API_BASE` (runtime env, `.env`, or compile-time env) when pointing at a local/deployed backend.
 fn api_base() -> String {
-    std::env::var("YAAA_API_BASE").unwrap_or_else(|_| "https://weights-residence-rebate-facilities.trycloudflare.com/api".to_string())
+    std::env::var("YAAA_API_BASE")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| option_env!("YAAA_API_BASE").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| "https://weights-residence-rebate-facilities.trycloudflare.com/api".to_string())
 }
 
 static HTTP: OnceLock<Client> = OnceLock::new();
