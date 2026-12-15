@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import "../app.css";
   import { comms } from "$lib/comms.svelte";
   import { isTauri } from "$lib/runtime";
@@ -17,7 +18,7 @@
         }
       });
     } else {
-      comms.reset();
+      untrack(() => comms.reset());
     }
   });
 

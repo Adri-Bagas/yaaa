@@ -1,9 +1,15 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import type { Snippet } from "svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
   // Green band for sub-pages: back button, title, optional line under it
-  let { title, sub, children }: { title: string; sub?: string; children?: Snippet } = $props();
+  let { title, sub, backHref, children }: { title: string; sub?: string; backHref?: string; children?: Snippet } = $props();
+
+  function goBack() {
+    if (backHref) void goto(backHref);
+    else history.back();
+  }
 </script>
 
 <header class="bg-band px-2 pt-[calc(var(--safe-top)+12px)] pb-4 text-band-ink">
@@ -11,7 +17,7 @@
     <button
       type="button"
       aria-label="Kembali"
-      onclick={() => history.back()}
+      onclick={goBack}
       class="flex size-12 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10"
     >
       <Icon name="back" size={22} />

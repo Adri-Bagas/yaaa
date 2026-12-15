@@ -9,7 +9,7 @@ module Comms
       academic_years = AcademicYear.order(:id).all.map do |ay|
         {
           id: ay.id,
-          year_label: ay.year_label,
+          year_label: ay.year,
           is_active: ay.is_active == true
         }
       end

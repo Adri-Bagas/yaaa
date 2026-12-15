@@ -3,6 +3,7 @@
   import { ApiError, client } from "$lib/api";
   import { DeviceLoginError } from "$lib/device-login";
   import { onboarding } from "$lib/onboarding";
+  import PageHeader from "$lib/PageHeader.svelte";
   import { homeFor } from "$lib/roles";
   import Icon from "$lib/ui/Icon.svelte";
 
@@ -39,26 +40,10 @@
 
 <svelte:head><title>Masuk · HadirKu</title></svelte:head>
 
-<header class="bg-band px-5 pt-[calc(var(--safe-top)+16px)] pb-10 text-band-ink">
-  <div class="mx-auto max-w-[390px]">
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        aria-label="Kembali"
-        onclick={() => history.back()}
-        class="-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-      >
-        <Icon name="back" size={22} />
-      </button>
-      <span class="text-sm font-bold text-band-ink-2">HadirKu</span>
-    </div>
-    <h1 class="mt-4 text-[24px] leading-tight font-bold">Masuk ke HadirKu</h1>
-    <p class="mt-1 text-sm text-band-ink-2">Pakai akun yang diberikan sekolah</p>
-  </div>
-</header>
+<PageHeader title="Masuk ke HadirKu" sub="Pakai akun yang diberikan sekolah" backHref="/mulai" />
 
-<main class="mx-auto max-w-[430px] px-5 pb-12">
-  <div class="-mt-5 rounded-[var(--radius-card)] border border-rule bg-raised p-5 shadow-[var(--shadow-card)]">
+<main class="mx-auto max-w-[430px] px-5 pt-5 pb-12">
+  <div class="rounded-[var(--radius-card)] border border-rule bg-raised p-5 shadow-[var(--shadow-card)]">
     <form class="flex flex-col gap-4" onsubmit={login}>
       <div class="flex flex-col gap-1.5">
         <label for="login-email" class="text-sm font-semibold text-ink">Email</label>
@@ -127,5 +112,13 @@
 
   <p class="mt-4 text-center text-xs leading-relaxed text-ink-3">
     Lupa kata sandi? Minta wali kelas atau Tata Usaha mengatur ulang akunmu.
+  </p>
+  <p class="mt-2 text-center">
+    <a
+      href="/mulai"
+      class="inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3 text-xs font-semibold text-action transition-colors hover:bg-sunken hover:underline"
+    >
+      Lihat pengenalan & cara kerja
+    </a>
   </p>
 </main>

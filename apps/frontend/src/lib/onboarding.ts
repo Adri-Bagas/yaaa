@@ -15,6 +15,14 @@ export class Onboarding {
       // Storage blocked: onboarding shows again next visit
     }
   }
+
+  reset() {
+    try {
+      localStorage.removeItem("onboarded");
+    } catch {
+      // Storage blocked
+    }
+  }
 }
 
 export const onboarding = new Onboarding();
