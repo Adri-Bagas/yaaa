@@ -178,6 +178,14 @@ export type DownloadAttachmentReply = {
   fileBase64: string;
 };
 
+export type SavedAttachmentReply = {
+  attachmentId: string;
+  filename: string;
+  path: string;
+  mimeType: string;
+  byteSize: number;
+};
+
 export const INQUIRY_CATEGORY_LABEL: Record<string, string> = {
   gps_error: "GPS tidak terbaca / meleset di kelas",
   device_issue: "Kendala ponsel / aplikasi",
@@ -762,6 +770,19 @@ class CommsStore {
     const reply = await invoke<DownloadAttachmentReply>("comms_download_file", { attachmentId });
     const blob = base64ToBlob(reply.fileBase64, reply.mimeType);
     return { url: URL.createObjectURL(blob), mimeType: reply.mimeType };
+  }
+
+  async saveAttachment(
+    attachmentId: string,
+    filename?: string,
+    openAfter = false,
+  ): Promise<SavedAttachmentReply> {
+    if (!isTauri) throw new Error("comms_not_connected");
+    return invoke<SavedAttachmentReply>("comms_save_file", {
+      attachmentId,
+      filename: filename ?? null,
+      openAfter,
+    });
   }
 
   async createReport(params: {

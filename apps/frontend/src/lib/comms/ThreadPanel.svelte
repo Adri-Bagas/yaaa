@@ -40,6 +40,8 @@
 
   let previews = $state<Record<string, { url: string; mimeType: string }>>({});
   let previewLoading = $state<Record<string, boolean>>({});
+  let savedPaths = $state<Record<string, string>>({});
+  let savingAttachment = $state<Record<string, boolean>>({});
 
   const thread = $derived(comms.threads.find((t) => t.id === threadId) ?? null);
   const messages = $derived(comms.threadMessages[threadId] ?? []);
@@ -78,6 +80,7 @@
   async function openAttachment(attId: string) {
     if (previews[attId] || previewLoading[attId]) return;
     previewLoading = { ...previewLoading, [attId]: true };
+    sendError = "";
     try {
       const res = await comms.downloadFileAsObjectUrl(attId);
       previews = { ...previews, [attId]: res };
@@ -85,6 +88,20 @@
       sendError = commsErrorMessage(e);
     } finally {
       previewLoading = { ...previewLoading, [attId]: false };
+    }
+  }
+
+  async function downloadAttachment(attId: string, filename?: string, openAfter = false) {
+    if (savingAttachment[attId]) return;
+    savingAttachment = { ...savingAttachment, [attId]: true };
+    sendError = "";
+    try {
+      const saved = await comms.saveAttachment(attId, filename, openAfter);
+      savedPaths = { ...savedPaths, [attId]: saved.path };
+    } catch (e) {
+      sendError = commsErrorMessage(e);
+    } finally {
+      savingAttachment = { ...savingAttachment, [attId]: false };
     }
   }
 
@@ -269,44 +286,68 @@
               {/if}
 
               {#if m.attachment_id}
-                <div class="mt-2">
+                <div class="mt-2 space-y-2">
                   {#if att?.is_quarantined === 1}
                     <span class="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-absent-soft px-2 py-1 text-xs font-semibold text-absent-ink">
                       Lampiran dikarantina
                     </span>
-                  {:else if preview}
-                    {#if preview.mimeType === "application/pdf"}
-                      <a
-                        href={preview.url}
-                        target="_blank"
-                        rel="noopener"
-                        download={att?.original_name ?? "lampiran.pdf"}
-                        class="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-action underline"
+                  {:else}
+                    {#if preview}
+                      {#if preview.mimeType === "application/pdf"}
+                        <iframe
+                          src={preview.url}
+                          title={att?.original_name ?? "Pratinjau PDF"}
+                          class="h-64 w-full rounded-[var(--radius-control)] border border-rule bg-raised"
+                        ></iframe>
+                      {:else}
+                        <img
+                          src={preview.url}
+                          alt={att?.original_name ?? "Lampiran bukti"}
+                          class="max-h-56 rounded-[var(--radius-control)] border border-rule object-contain"
+                        />
+                      {/if}
+                    {/if}
+
+                    <div class="flex flex-wrap items-center gap-2">
+                      {#if !preview}
+                        <button
+                          type="button"
+                          onclick={() => m.attachment_id && openAttachment(m.attachment_id)}
+                          disabled={previewLoading[m.attachment_id]}
+                          class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-ground px-3 text-xs font-semibold text-ink hover:bg-sunken"
+                        >
+                          <Icon name="eye" size={14} />
+                          <span>{previewLoading[m.attachment_id] ? "Memuat…" : "Pratinjau"}</span>
+                        </button>
+                      {/if}
+                      <button
+                        type="button"
+                        onclick={() => m.attachment_id && downloadAttachment(m.attachment_id, att?.original_name, false)}
+                        disabled={savingAttachment[m.attachment_id]}
+                        class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-ground px-3 text-xs font-semibold text-action hover:bg-sunken"
                       >
                         <Icon name="paperclip" size={14} />
-                        <span>Buka {att?.original_name ?? "PDF"}</span>
-                      </a>
-                    {:else}
-                      <img
-                        src={preview.url}
-                        alt={att?.original_name ?? "Lampiran bukti"}
-                        class="max-h-56 rounded-[var(--radius-control)] border border-rule object-contain"
-                      />
+                        <span>
+                          {savingAttachment[m.attachment_id]
+                            ? "Menyimpan…"
+                            : `Unduh (${att?.original_name ?? "berkas"})`}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onclick={() => m.attachment_id && downloadAttachment(m.attachment_id, att?.original_name, true)}
+                        disabled={savingAttachment[m.attachment_id]}
+                        class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-ground px-3 text-xs font-semibold text-ink-2 hover:bg-sunken hover:text-ink"
+                      >
+                        <span>Buka</span>
+                      </button>
+                    </div>
+
+                    {#if savedPaths[m.attachment_id]}
+                      <p role="status" class="text-[11px] font-medium text-present-ink break-all">
+                        Tersimpan: {savedPaths[m.attachment_id]}
+                      </p>
                     {/if}
-                  {:else}
-                    <button
-                      type="button"
-                      onclick={() => m.attachment_id && openAttachment(m.attachment_id)}
-                      disabled={previewLoading[m.attachment_id]}
-                      class="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-ground px-3 text-xs font-semibold text-action hover:bg-sunken"
-                    >
-                      <Icon name="paperclip" size={14} />
-                      <span>
-                        {previewLoading[m.attachment_id]
-                          ? "Memuat lampiran…"
-                          : `Lihat lampiran (${att?.original_name ?? "berkas"})`}
-                      </span>
-                    </button>
                   {/if}
                 </div>
               {/if}

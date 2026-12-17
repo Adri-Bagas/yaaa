@@ -59,6 +59,8 @@
 
   let previews = $state<Record<string, { url: string; mimeType: string }>>({});
   let previewLoading = $state<Record<string, boolean>>({});
+  let savedPaths = $state<Record<string, string>>({});
+  let savingAttachment = $state<Record<string, boolean>>({});
   let lastTypingSentAt = 0;
 
   const roles = $derived(session.user?.roles ?? []);
@@ -249,6 +251,7 @@
   async function openAttachment(attId: string) {
     if (previews[attId] || previewLoading[attId]) return;
     previewLoading = { ...previewLoading, [attId]: true };
+    channelError = "";
     try {
       const res = await comms.downloadFileAsObjectUrl(attId);
       previews = { ...previews, [attId]: res };
@@ -256,6 +259,20 @@
       channelError = commsErrorMessage(e);
     } finally {
       previewLoading = { ...previewLoading, [attId]: false };
+    }
+  }
+
+  async function downloadAttachment(attId: string, openAfter = false) {
+    if (savingAttachment[attId]) return;
+    savingAttachment = { ...savingAttachment, [attId]: true };
+    channelError = "";
+    try {
+      const saved = await comms.saveAttachment(attId, undefined, openAfter);
+      savedPaths = { ...savedPaths, [attId]: saved.path };
+    } catch (e) {
+      channelError = commsErrorMessage(e);
+    } finally {
+      savingAttachment = { ...savingAttachment, [attId]: false };
     }
   }
 
@@ -595,19 +612,14 @@
                         {/if}
 
                         {#if m.attachment_id}
-                          <div class="mt-2">
+                          <div class="mt-2 space-y-2">
                             {#if preview}
                               {#if preview.mimeType === "application/pdf"}
-                                <a
-                                  href={preview.url}
-                                  target="_blank"
-                                  rel="noopener"
-                                  download="lampiran-{m.id}.pdf"
-                                  class="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-action underline"
-                                >
-                                  <Icon name="paperclip" size={14} />
-                                  <span>Buka dokumen PDF</span>
-                                </a>
+                                <iframe
+                                  src={preview.url}
+                                  title="Pratinjau dokumen PDF"
+                                  class="h-72 w-full rounded-[var(--radius-control)] border border-rule bg-raised"
+                                ></iframe>
                               {:else}
                                 <img
                                   src={preview.url}
@@ -615,16 +627,43 @@
                                   class="max-h-56 rounded-[var(--radius-control)] border border-rule object-contain"
                                 />
                               {/if}
-                            {:else}
+                            {/if}
+
+                            <div class="flex flex-wrap items-center gap-2">
+                              {#if !preview}
+                                <button
+                                  type="button"
+                                  onclick={() => m.attachment_id && openAttachment(m.attachment_id)}
+                                  disabled={previewLoading[m.attachment_id]}
+                                  class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-raised px-3 text-xs font-semibold text-ink hover:bg-sunken"
+                                >
+                                  <Icon name="eye" size={14} />
+                                  <span>{previewLoading[m.attachment_id] ? "Memuat…" : "Pratinjau"}</span>
+                                </button>
+                              {/if}
                               <button
                                 type="button"
-                                onclick={() => m.attachment_id && openAttachment(m.attachment_id)}
-                                disabled={previewLoading[m.attachment_id]}
+                                onclick={() => m.attachment_id && downloadAttachment(m.attachment_id, false)}
+                                disabled={savingAttachment[m.attachment_id]}
                                 class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-raised px-3 text-xs font-semibold text-action hover:bg-sunken"
                               >
                                 <Icon name="paperclip" size={14} />
-                                <span>{previewLoading[m.attachment_id] ? "Memuat…" : "Unduh lampiran"}</span>
+                                <span>{savingAttachment[m.attachment_id] ? "Menyimpan…" : "Unduh"}</span>
                               </button>
+                              <button
+                                type="button"
+                                onclick={() => m.attachment_id && downloadAttachment(m.attachment_id, true)}
+                                disabled={savingAttachment[m.attachment_id]}
+                                class="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border border-rule bg-raised px-3 text-xs font-semibold text-ink-2 hover:bg-sunken hover:text-ink"
+                              >
+                                <span>Buka</span>
+                              </button>
+                            </div>
+
+                            {#if savedPaths[m.attachment_id]}
+                              <p role="status" class="text-[11px] font-medium text-present-ink break-all">
+                                Tersimpan: {savedPaths[m.attachment_id]}
+                              </p>
                             {/if}
                           </div>
                         {/if}

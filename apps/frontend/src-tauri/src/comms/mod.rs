@@ -3,7 +3,7 @@ pub mod manager;
 pub mod notification;
 pub mod protocol;
 
-pub use manager::{ConnectionSnapshot, DownloadAttachmentReply, SharedCommsState};
+pub use manager::{ConnectionSnapshot, DownloadAttachmentReply, SavedAttachmentReply, SharedCommsState};
 
 use crate::state::SharedAuthState;
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
@@ -100,4 +100,17 @@ pub async fn comms_download_file(
     attachment_id: String,
 ) -> Result<DownloadAttachmentReply, String> {
     comms.download_file(attachment_id).await
+}
+
+#[tauri::command]
+pub async fn comms_save_file(
+    app: AppHandle,
+    comms: State<'_, SharedCommsState>,
+    attachment_id: String,
+    filename: Option<String>,
+    open_after: Option<bool>,
+) -> Result<SavedAttachmentReply, String> {
+    comms
+        .save_file(&app, attachment_id, filename, open_after.unwrap_or(false))
+        .await
 }

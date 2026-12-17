@@ -16,13 +16,15 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicU32, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
 use tokio::{
     net::{TcpStream, UdpSocket},
     sync::{Mutex, mpsc, oneshot},
@@ -53,6 +55,25 @@ pub struct DownloadAttachmentReply {
     pub byte_size: i64,
     pub sha256: String,
     pub file_base64: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAttachmentReply {
+    pub attachment_id: String,
+    pub filename: String,
+    pub path: String,
+    pub mime_type: String,
+    pub byte_size: i64,
+}
+
+struct DownloadedRaw {
+    attachment_id: String,
+    original_name: String,
+    mime_type: String,
+    byte_size: i64,
+    sha256: String,
+    bytes: Vec<u8>,
 }
 
 enum PendingRequest {
@@ -405,7 +426,7 @@ impl CommsManager {
             .await
     }
 
-    pub async fn download_file(&self, attachment_id: String) -> Result<DownloadAttachmentReply, String> {
+    async fn download_raw(&self, attachment_id: String) -> Result<DownloadedRaw, String> {
         let req_id = self.next_req_id();
         let req_frame = Frame::json(
             OP_FILE_DOWNLOAD_REQ,
@@ -455,23 +476,100 @@ impl CommsManager {
             return Err("checksum_mismatch".to_string());
         }
 
-        Ok(DownloadAttachmentReply {
-            attachment_id: summary
-                .get("attachment_id")
-                .and_then(Value::as_str)
-                .unwrap_or(&attachment_id)
-                .to_string(),
-            mime_type: summary
-                .get("mime_type")
-                .and_then(Value::as_str)
-                .unwrap_or("application/octet-stream")
-                .to_string(),
-            byte_size: summary
-                .get("byte_size")
-                .and_then(Value::as_i64)
-                .unwrap_or(assembled.len() as i64),
+        let resolved_id = summary
+            .get("attachment_id")
+            .and_then(Value::as_str)
+            .unwrap_or(&attachment_id)
+            .to_string();
+        let original_name = summary
+            .get("original_name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let mime_type = summary
+            .get("mime_type")
+            .and_then(Value::as_str)
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        let byte_size = summary
+            .get("byte_size")
+            .and_then(Value::as_i64)
+            .unwrap_or(assembled.len() as i64);
+
+        Ok(DownloadedRaw {
+            attachment_id: resolved_id,
+            original_name,
+            mime_type,
+            byte_size,
             sha256: actual_sha,
-            file_base64: B64.encode(&assembled),
+            bytes: assembled,
+        })
+    }
+
+    pub async fn download_file(&self, attachment_id: String) -> Result<DownloadAttachmentReply, String> {
+        let raw = self.download_raw(attachment_id).await?;
+        Ok(DownloadAttachmentReply {
+            attachment_id: raw.attachment_id,
+            mime_type: raw.mime_type,
+            byte_size: raw.byte_size,
+            sha256: raw.sha256,
+            file_base64: B64.encode(&raw.bytes),
+        })
+    }
+
+    pub async fn save_file(
+        &self,
+        app: &AppHandle,
+        attachment_id: String,
+        filename: Option<String>,
+        open_after: bool,
+    ) -> Result<SavedAttachmentReply, String> {
+        let raw = self.download_raw(attachment_id).await?;
+        let dir = app
+            .path()
+            .download_dir()
+            .ok()
+            .or_else(|| app.path().app_local_data_dir().ok())
+            .unwrap_or_else(std::env::temp_dir);
+
+        tokio::fs::create_dir_all(&dir)
+            .await
+            .map_err(|e| format!("failed to prepare download folder: {}", e))?;
+
+        let preferred = filename
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                let s = raw.original_name.trim();
+                if s.is_empty() { None } else { Some(s) }
+            });
+        let safe_name = sanitize_download_filename(preferred, &raw.attachment_id, &raw.mime_type);
+        let dest = unique_download_path(&dir, &safe_name);
+
+        tokio::fs::write(&dest, &raw.bytes)
+            .await
+            .map_err(|e| format!("failed to save file: {}", e))?;
+
+        let path_str = dest.to_string_lossy().to_string();
+        if open_after {
+            if let Err(err) = app.opener().open_path(&path_str, None::<&str>) {
+                log::warn!("[comms] open_path failed for {}: {}", path_str, err);
+            }
+        }
+
+        let saved_name = dest
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&safe_name)
+            .to_string();
+
+        Ok(SavedAttachmentReply {
+            attachment_id: raw.attachment_id,
+            filename: saved_name,
+            path: path_str,
+            mime_type: raw.mime_type,
+            byte_size: raw.byte_size,
         })
     }
 
@@ -610,4 +708,57 @@ fn unix_secs() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+fn default_ext_for_mime(mime: &str) -> &'static str {
+    match mime {
+        "application/pdf" => "pdf",
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        _ => "bin",
+    }
+}
+
+fn sanitize_download_filename(preferred: Option<&str>, attachment_id: &str, mime_type: &str) -> String {
+    let base = preferred
+        .and_then(|s| Path::new(s).file_name())
+        .and_then(|s| s.to_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "." && *s != "..");
+
+    let short_id: String = attachment_id.chars().take(8).collect();
+    let mut name = match base {
+        Some(n) => n.replace(['/', '\\', '\0'], "_"),
+        None => format!("lampiran-{}", short_id),
+    };
+    if Path::new(&name).extension().is_none() {
+        name.push('.');
+        name.push_str(default_ext_for_mime(mime_type));
+    }
+    name
+}
+
+fn unique_download_path(dir: &Path, filename: &str) -> PathBuf {
+    let candidate = dir.join(filename);
+    if !candidate.exists() {
+        return candidate;
+    }
+    let path = Path::new(filename);
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("lampiran");
+    let ext = path.extension().and_then(|s| s.to_str());
+    for idx in 1..1000 {
+        let numbered = match ext {
+            Some(e) if !e.is_empty() => format!("{} ({}).{}", stem, idx, e),
+            _ => format!("{} ({})", stem, idx),
+        };
+        let next = dir.join(numbered);
+        if !next.exists() {
+            return next;
+        }
+    }
+    dir.join(format!(
+        "{}-{}",
+        stem,
+        unix_secs()
+    ))
 }

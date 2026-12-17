@@ -406,6 +406,7 @@ func (s *Service) downloadFile(
 
 	return protocol.NewJSONFrame(protocol.OpFileDownloadReq, protocol.FlagResponse, f.RequestID, map[string]any{
 		"attachment_id": att.ID,
+		"original_name": att.OriginalName,
 		"mime_type":     att.MimeType,
 		"byte_size":     att.ByteSize,
 		"sha256":        att.Sha256,

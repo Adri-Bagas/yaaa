@@ -46,6 +46,7 @@ pub fn run() {
             comms::comms_send_typing,
             comms::comms_upload_file,
             comms::comms_download_file,
+            comms::comms_save_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
