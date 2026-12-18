@@ -4,7 +4,13 @@
 
 HadirKu replaces the paper attendance list with a check-in that is decided by the server clock. Students check in from a phone during each lesson's window; teachers see the roster live and correct statuses; homeroom teachers get recaps; TU/admin manage the school data. A separate communication service adds class channels, request discussions, safety reports and notifications.
 
-This is the semester 3 OOP final project at UPNVJ. The idea and original HCI design came from Hapis's HCI team.
+Built for semester 3 coursework at **FIK UPNVJ (S1 Informatika, Kelas B, 2026/2027)**, this repository is used across three courses:
+
+- **Object-Oriented Programming (PBO — `INF124308`)** — the core attendance application (`apps/backend` Ruby API and `apps/frontend` SvelteKit + Tauri client), domain modeling, SOLID architecture, and device-bound Ed25519 auth ([presentation deck](https://share.hapishanipudin.com/coolyeah/pbo-hadirku-oop)).
+- **Computer Networks (Jarkom)** — the `apps/comms` Go real-time communication service over raw TCP (`:9000`, binary protocol `HKC1`) and UDP (`:9001`, `HKU1`), unified into this repository from **Bagas's (Adri Bagas Witjaksono)** idea to connect the Jarkom project directly with HadirKu ([presentation deck](https://share.hapishanipudin.com/coolyeah/jarkom-hadirku-socket)).
+- **Software Project Management (MPPL — `INF124304`)** — the project management case study (scope shift via `CR-001` from fingerprint to geolocation-based attendance, QA/QC, RACI, procurement, hybrid Scrum execution, and EVM tracking) ([presentation deck](https://share.hapishanipudin.com/coolyeah/uas-mppl-kelompok-2)).
+
+The original product idea and UI/UX design came from **Hafizh's (Hapis's) HCI (*Interaksi Manusia dan Komputer*) course team**, adapted into HadirKu's *"Papan Jadwal Pelajaran"* design system (`DESIGN.md`).
 
 > **Status:** student, teacher, homeroom, admin and communication flows are built.
 
@@ -34,7 +40,7 @@ Statuses are `present`, `late`, `excused`, `sick` and `absent`.
 ## Architecture
 
 ```
-SvelteKit SPA inside Tauri (desktop; Android/iOS targets not set up yet)
+SvelteKit SPA inside Tauri (desktop & Android; iOS target not set up yet)
   ├── HTTP/JSON  →  Ruby API (Roda)  →  PostgreSQL + Redis
   └── raw TCP/UDP →  Go comms service  →  SQLite
 ```
@@ -66,6 +72,7 @@ yaaa/
 │   ├── workflow.md         Setup, branches, commits, checks, CI
 │   ├── bruno/API yaaa/     Bruno collection for every endpoint
 │   ├── design/             Screen plans
+│   ├── diagrams/           UML, ERD, architecture & SOLID Mermaid diagrams
 │   └── handoff/            Implementation handoffs
 ├── PRODUCT.md          Users, product rules, principles, accessibility bar
 ├── DESIGN.md           Design system ("Papan Jadwal Pelajaran")
@@ -84,7 +91,7 @@ yaaa/
 - Podman or Docker with Compose
 - For the desktop app: [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) (Rust and the platform WebView libraries)
 
-Android and iOS are not set up yet. The root scripts `dev:android` and `dev:ios` exist, but they need the platform SDKs, and iOS needs macOS with Xcode.
+Android (`apps/frontend/src-tauri/gen/android`) is initialized (`bun run dev:android`, requires Android SDK/NDK). iOS is not set up yet (`bun run dev:ios` requires macOS with Xcode).
 
 ### 1. Configure the environment
 
@@ -262,7 +269,7 @@ Schedule `attendance:mark_absent` once a day in production.
 - Ruby API base URL: `http://localhost:3000/api`
 - Health check: `GET /api/health`
 - Auth: `Authorization: Bearer <JWT>`; device enrollment and signed student writes are documented in `docs/handoff/student-attendance.md` and `docs/handoff/tauri-rust-auth.md`.
-- Communication wire protocol, handlers and verification: `apps/comms/docs/bab-3-implementasi.md`.
+- Communication wire protocol (`HKC1` TCP / `HKU1` UDP), server handlers and storage: `apps/comms/protocol/` (`frame.go`, `opcodes.go`, `udp.go`), `apps/comms/server/` and `apps/comms/service/`.
 
 Every HTTP endpoint has a request in the Bruno collection at `docs/bruno/API yaaa`. Open it in [Bruno](https://www.usebruno.com/), set the `app_url` and `token` variables in the local environment, and use the Student, Teacher, Homeroom and Admin folders.
 
@@ -284,5 +291,6 @@ See `docs/workflow.md` for the full checklist, `docs/architecture.md` for the re
 | `docs/backend-guide.md` | API behavior and backend conventions |
 | `docs/workflow.md` | Setup, branches, commits, checks, CI |
 | `docs/bruno/API yaaa` | Bruno API collection |
-| `apps/comms/docs/bab-3-implementasi.md` | Communication service implementation |
+| `docs/diagrams/` | UML class, sequence, state, activity, ERD, architecture & SOLID diagrams |
+| `apps/comms/protocol/` | Binary `HKC1` (TCP) & `HKU1` (UDP) wire protocol definitions |
 | `docs/handoff/` | Student attendance, Tauri auth, teacher/homeroom API handoffs |
